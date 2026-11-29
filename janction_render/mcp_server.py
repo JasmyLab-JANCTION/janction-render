@@ -912,7 +912,8 @@ def render_estimate(scene_id: Annotated[str, D("scene_id", "")] = "",
                     probe_frame: Annotated[int, D("probe_frame", 0)] = 0,
                     settings: Annotated[str, D("settings", "")] = "",
                     test: Annotated[str, D("test", "")] = "",
-                    test_frames: Annotated[int, D("test_frames", 0)] = 0) -> str:
+                    test_frames: Annotated[int, D("test_frames", 0)] = 0,
+                    priority: Annotated[bool, D("priority", False)] = False) -> str:
     """Estimate how long a render will take BEFORE starting it (no GPU time used): GPU seconds, queue wait,
     wall-clock time as a human-readable string ('about 3 minutes'), and whether it fits the free time left and
     the size limits. kind is 'final' (frame_start..frame_end at width x height, samples) or 'preview' (frames
@@ -928,6 +929,7 @@ def render_estimate(scene_id: Annotated[str, D("scene_id", "")] = "",
         if kind == "final":
             params.update(mcp_common.auto_samples_body(auto_samples, probe_frame))     # 11/5 旗 JR_AUTO_SAMPLES
             params.update(mcp_common.final_test_body(test, test_frames))           # 11/9 旗 JR_FINAL_TEST（空なら何も足さない）
+            params.update(mcp_common.opt_in_values(priority=(True if priority else None)))     # 11/28 旗 JR_PRIORITY
         # 11/9 settings='scene'（旗 JR_SCENE_SETTINGS）: 既定値のままの欄を外す。シーンを読んでいなければ受付が断るので、読んでからもう一度
         params = mcp_common.with_scene_settings(params, mcp_common.scene_settings_mode(settings))
         if needs_info:
@@ -1028,6 +1030,7 @@ def render_final(
     camera_move: Annotated[str, D("camera_move", "")] = "",
     camera_angle: Annotated[float, D("camera_angle", 0.0)] = 0.0,
     file_outputs: Annotated[bool, D("file_outputs", False)] = False,
+    priority: Annotated[bool, D("priority", False)] = False,
 ) -> str:
     """Render the final frames (or a video) of a Blender scene on JANCTION GPUs. (full description on the tool)."""
     c = _client()
@@ -1066,7 +1069,8 @@ def render_final(
                                               region_of=region_of or None,
                                               camera_move=camera_move or None,                    # 11/12 旗 JR_CAMERA_MOVE（空なら送らない）
                                               camera_angle=(float(camera_angle) if camera_move and camera_angle else None),
-                                              file_outputs=(True if file_outputs else None)))    # 11/12 旗 JR_FILE_OUTPUTS
+                                              file_outputs=(True if file_outputs else None),     # 11/12 旗 JR_FILE_OUTPUTS
+                                              priority=(True if priority else None)))            # 11/28 旗 JR_PRIORITY（優先レーン）
         params = dict(frame_start=frame_start, frame_end=frame_end,
                       width=width, height=height, samples=samples, fps=fps, output=output,
                       camera=camera or None, transparent=(True if transparent else None), notify_url=notify_url or None,

@@ -365,6 +365,10 @@ def _colors_json(s: str) -> dict[str, Any]:
     return v
 
 
+PRIORITY_HELP = ("render ahead of other paid finals on a GPU it does not share, at a higher price per GPU-second "
+                 "(the estimate shows it); free credit is not used")
+
+
 def _scene_args(s: argparse.ArgumentParser, final: bool) -> None:
     """11/25 受付の旗 JR_SCENE_SELECT・JR_SCENE_LOCK（試し描きと仕上げ）と、仕上げの JR_COLOR_SLOTS（colors）・JR_COMPARE_REGIONS
     （compare_to と compare_allow）・JR_FILE_OUTPUTS の入口（MCP にはあった）。付けたときだけ送る。"""
@@ -410,6 +414,8 @@ def _scene_options(args: argparse.Namespace) -> dict[str, Any]:
         out["compare_allow"] = allow[:8]
     if getattr(args, "file_outputs", False):
         out["file_outputs"] = True
+    if getattr(args, "priority", False):
+        out["priority"] = True               # 11/29 優先レーン（受付の旗 JR_PRIORITY。OFF の受付は読まない）
     return out
 
 
@@ -1043,6 +1049,8 @@ def cmd_estimate(c: Client, args: argparse.Namespace) -> int:
     else:
         fs, fe = _frames(args.frames or "1")
         body.update({"kind": "final", "frame_start": fs, "frame_end": fe})
+    if getattr(args, "priority", False) and not args.preview:
+        body["priority"] = True              # 11/29 優先レーンの値段で見積もる
     if scene:
         est = _with_scene_read(c, sid, args, lambda: c.estimate(sid, **body))
         _say_scene_settings(est)
@@ -1395,6 +1403,7 @@ def build_parser() -> argparse.ArgumentParser:
     _splat_args(s)
     _move_preset_args(s)
     _scene_args(s, final=True)
+    s.add_argument("--priority", action="store_true", help=PRIORITY_HELP)
     _asset_arg(s)
     _asset_root_arg(s)
     s.set_defaults(fn=cmd_render)
@@ -1411,6 +1420,7 @@ def build_parser() -> argparse.ArgumentParser:
                    help=".blend: estimate with the scene's own resolution, samples, engine and frame range for every option "
                         "not given here")
     s.add_argument("--max-yen", type=int, default=None, help="exit with code 5 when the job could cost more than this (JPY)")
+    s.add_argument("--priority", action="store_true", help=PRIORITY_HELP)
     _asset_root_arg(s)
     s.set_defaults(fn=cmd_estimate)
 

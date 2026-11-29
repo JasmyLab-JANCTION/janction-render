@@ -879,6 +879,9 @@ OPT_IN: tuple[tuple[str, str, str, str], ...] = (
     ("JR_SPLIT_STILL", "render_final", "split", ""),
     # 11/12 合成の File Output ノードの出力を持ち帰る（受付の旗 JR_FILE_OUTPUTS）。道具の説明には足さない（引数の説明だけ）
     ("JR_FILE_OUTPUTS", "render_final", "file_outputs", ""),
+    # 11/28 優先レーン（受付の旗 JR_PRIORITY、server/priority.py）。道具の説明には足さない（引数の説明だけ）
+    ("JR_PRIORITY", "render_final", "priority", ""),
+    ("JR_PRIORITY", "render_estimate", "priority", ""),
     # 11/12 静止画の一部だけ描き直す（受付の旗 JR_REGION_RENDER、jobs._region）。道具の説明には足さない（引数の説明だけ）
     ("JR_REGION_RENDER", "render_final", "region", ""),
     ("JR_REGION_RENDER", "render_final", "region_of", ""),
@@ -964,6 +967,8 @@ OPT_IN_PARAM_DOCS: dict[str, str] = {
     "ocio_config": ("Relative name of an OCIO config you sent in assets (with its LUT files in the same folders), e.g. "
                     "'ocio/config.ocio': Blender renders with that color management (its view transforms, looks and color "
                     "spaces). Use the same value for the preview and the final."),
+    "priority": ("final only: True renders ahead of other paid finals on a GPU it does not share with other jobs, at a higher price "
+                 "per GPU-second (render_estimate with priority=True shows it); free credit is not used. Ask the user before using it."),
     "file_outputs": ("True: also return what the scene's compositor File Output nodes write for each frame (PNG and OpenEXR; "
                      "Blender 5.0, 5.2 and 5.3). The files come back named fo<node>s<item>_<frame> and the job's file_outputs "
                      "section says which node and item each belongs to. Not with cameras, split or region."),

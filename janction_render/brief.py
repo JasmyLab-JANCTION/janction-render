@@ -898,6 +898,10 @@ def brief(j: dict[str, Any]) -> dict[str, Any]:
     if j.get("autocharge_offer"):
         out["autocharge_offer"] = j["autocharge_offer"]
         asks.append("autocharge_offer.ask_user (share its link only if the user says yes)")
+    if j.get("autocharge_cap_notice"):
+        # 11/28 受付の旗 JR_AUTOCHARGE_LIMITS: オートチャージが月の上限の 8 割に来た（上げるかは本人が画面で選ぶ）
+        out["autocharge_cap_notice"] = j["autocharge_cap_notice"]
+        asks.append("autocharge_cap_notice.tell_user")
     if asks:
         out["after_showing_the_result"] = "ask the user once: " + "; then ".join(asks)
     return out
@@ -933,6 +937,10 @@ def plan_fields(me: dict[str, Any]) -> dict[str, Any]:
                              "asks about auto top-up, a monthly plan or the saved card, or says yes to autocharge_offer")
     if me.get("autocharge_offer"):
         out["autocharge_offer"] = me["autocharge_offer"]     # クレジットが尽きそう（10/12）: 1 回聞いて、はいならリンク
+    notice = (b.get("autocharge") or {}).get("cap_notice")
+    if notice:
+        # 11/28 受付の旗 JR_AUTOCHARGE_LIMITS: 月の上限の 8 割（上げる画面のリンク。上限は本人が選ぶ）
+        out["autocharge_cap_notice"] = notice
     return out
 
 

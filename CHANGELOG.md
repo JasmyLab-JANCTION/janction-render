@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.344 - 2026-11-29
+
+- Priority: `render_final(priority=True)` in the local MCP and `--priority` on `janction-render render` and `estimate` render a final ahead of other paid finals on a GPU it does not share, at 1.5x the price per GPU-second (0.15 JPY); free credit is not used. The estimate shows the price.
+- Auto top-up: when credit runs short, the local MCP and the CLI pass on the service's offer to pay the same amount and turn on auto top-up (`autocharge_checkout_url`; the user picks the monthly limit on the page, 10,000 JPY suggested).
+
 ## 0.4.343 - 2026-11-28
 
 - CLI: when a render fails, `preview`, `render`, `inspect`, `turntable` and `shots` print the reason and what to do (`failed: …` / `what to do: …`) and include the `failure` object (code, reason, recommended action, charge) in the JSON, instead of only `"status": "failed"`.
