@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.345 - 2026-11-29
+
+- Priority when the queue is long: an estimate for a final, or a final still waiting, includes `priority_offer` when the wait is about 3 minutes or more (the price now and with priority). The local MCP keeps it and tells the agent to ask the user once.
+- Auto top-up that was paused because the card was declined: when credit runs short, the reply offers to pay the same amount with a card and turn auto top-up back on (`autocharge_offer.resume`).
+
 ## 0.4.344 - 2026-11-29
 
 - Priority: `render_final(priority=True)` in the local MCP and `--priority` on `janction-render render` and `estimate` render a final ahead of other paid finals on a GPU it does not share, at 1.5x the price per GPU-second (0.15 JPY); free credit is not used. The estimate shows the price.

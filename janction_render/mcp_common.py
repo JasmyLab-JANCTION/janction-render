@@ -243,6 +243,15 @@ def estimate_body(kind: str, scene_id: str, frames: str, frame_start: int, frame
 
 def estimate_next(est: dict[str, Any]) -> str:
     """見積もりの返事の next（エージェントへの次の一手）。上限の言い方は docs/60 BRAND-02 に合わせる。"""
+    nxt = _estimate_next(est)
+    if est.get("priority_offer"):
+        # 11/29 受付の旗 JR_PRIORITY: 待ちが長い。優先（1.5 倍で先に描く）を本人に 1 回だけ聞く
+        nxt += ("; the queue is long: also ask the user once priority_offer.ask_user (in their language); only if they say yes, "
+                "pass priority=True to render_final")
+    return nxt
+
+
+def _estimate_next(est: dict[str, Any]) -> str:
     q = est.get("quota") or {}
     cost = est.get("cost") or {}
     d = est.get("decision")

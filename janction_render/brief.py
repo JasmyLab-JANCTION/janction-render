@@ -57,7 +57,9 @@ def estimate_brief(e: dict[str, Any] | None) -> dict[str, Any] | None:
             # 読み込みにかかる時間（import_seconds・import_note）・描いた物がいつまで残るか（retention）・GPU が貸し出し中で
             # 待っているワーカーの数（workers_gated。workers_online が 0 でも止まっているのではないと分かる）。
             # 見積もりに欄を足したら tests/test_mcp_reply_fields_1127.py が落ちる（ここに足すか、足さない理由を書く）
-            "missing_assets", "missing_files_check", "import_seconds", "import_note", "retention", "workers_gated")
+            "missing_assets", "missing_files_check", "import_seconds", "import_note", "retention", "workers_gated",
+            # 11/29 待ちが長いときの優先の案内（受付の旗 JR_PRIORITY。待ちが短い・旗が OFF なら無い）
+            "priority_offer")
     return {k: e[k] for k in keep if e.get(k) is not None}
 
 
@@ -898,6 +900,10 @@ def brief(j: dict[str, Any]) -> dict[str, Any]:
     if j.get("autocharge_offer"):
         out["autocharge_offer"] = j["autocharge_offer"]
         asks.append("autocharge_offer.ask_user (share its link only if the user says yes)")
+    if j.get("priority_offer"):
+        # 11/29 受付の旗 JR_PRIORITY: 並んでいる仕上げの待ちが長い。優先で出し直すか本人に 1 回聞く
+        out["priority_offer"] = j["priority_offer"]
+        asks.append("priority_offer.ask_user (only if they say yes: priority_offer.how)")
     if j.get("autocharge_cap_notice"):
         # 11/28 受付の旗 JR_AUTOCHARGE_LIMITS: オートチャージが月の上限の 8 割に来た（上げるかは本人が画面で選ぶ）
         out["autocharge_cap_notice"] = j["autocharge_cap_notice"]
