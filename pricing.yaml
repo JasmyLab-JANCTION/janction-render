@@ -57,7 +57,7 @@ monthly_plans:                         # 11/11 18:55 本番（docs/107）。受�
   - {id: standard, name: Standard, price_yen: 4500, credit_yen: 4500}
   - {id: pro, name: Pro, price_yen: 15000, credit_yen: 15000}
 
-# これらの数字を受付で実現する環境変数（gpu004 の env/server.env と同じであること。tests/test_terms_sync.py はこの
+# これらの数字を受付で実現する環境変数（本番の受付の env と同じであること。tests/test_terms_sync.py はこの
 # 組み合わせで全公開ページを描き、上の数字と禁止の言い方を確かめる）
 env_profile:
   JR_WELCOME_MODEL: card

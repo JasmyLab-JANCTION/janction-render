@@ -31,7 +31,13 @@ jobs:
         run: |
           V=$(node -p "require('./package.json').version")
           test "n8n-v$V" = "${GITHUB_REF_NAME}" || { echo "tag ${GITHUB_REF_NAME} != package.json $V" >&2; exit 1; }
-      - run: npm install -g npm@latest   # npm stage は 11.15.0 から
-      - run: npm install --no-audit --no-fund
+      # npm stage は 11.15.0 から。11/30: npm@latest を入れない（この job は id-token: write を持つ）。Node に付いてくる npm で
+      # 足りればそのまま、足りないときだけ決めた版。依存は lock のとおりに入れる（npm ci）
+      - name: npm new enough for stage publish
+        run: |
+          need=11.15.0
+          if [ "$(printf '%s\n%s\n' "$need" "$(npm --version)" | sort -V | head -n1)" != "$need" ]; then npm install -g npm@11.21.2; fi
+          npm --version
+      - run: npm ci --no-audit --no-fund
       - run: npm run build
       - run: npm stage publish --provenance --access public

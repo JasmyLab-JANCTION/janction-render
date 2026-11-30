@@ -3,6 +3,7 @@
 環境変数:
     JANCTION_RENDER_SERVER   受付の URL（既定 https://render.janction.jp。手元の受付なら http://127.0.0.1:8340）
     JANCTION_RENDER_API_KEY  API キー。無ければ受付に一時キーをもらい ~/.janction-render.json に覚える
+    JANCTION_RENDER_ALLOW_HTTP  1 なら、手元（127.0.0.1・localhost）以外の http:// の受付にも鍵を送る（既定は断る）
 """
 from __future__ import annotations
 
@@ -774,14 +775,16 @@ class Client:
 
         self.server = (server or os.environ.get("JANCTION_RENDER_SERVER") or DEFAULT_SERVER).rstrip("/")
         self._key = (api_key or os.environ.get("JANCTION_RENDER_API_KEY") or "").strip() or None
+        self._insecure = insecure_server(self.server)   # 11/30 監査: 平文の受付には鍵を送らない（key() で断る）
         self.s = _Session(self.server)
-        # 受付に名乗る（どの入口から来たかを数える。個人を特定するものは入れない）。
-        # JANCTION_RENDER_CLIENT で上書きできる（運営の確認・テストを smoke/… と名乗らせて評価票から外す、10/7）
+        # 受付に名乗る（どの入口から来たかを数える。個人を特定するものは入れない）。JANCTION_RENDER_CLIENT で上書きできる
         self.s.headers["X-Client"] = f"{(os.environ.get('JANCTION_RENDER_CLIENT') or '').strip() or client or 'api'} {__version__}"
 
     # ---- 鍵 ----------------------------------------------------------------
 
     def key(self) -> str:
+        if self._insecure:
+            raise ClientError(0, "insecure_server", self._insecure, extra={"server": self.server, "retryable": False})
         if self._key:
             return self._key
         cache = self._read_cache()
@@ -996,8 +999,10 @@ class Client:
         splats = [(n, ap) for n, ap in todo if is_splat_asset(n)]
         # 11/16: シーケンサーの音のファイル（旗 JR_SCENE_AUDIO）も別に送る。受付が受けなければ外して理由を書く
         sounds = [(n, ap) for n, ap in todo if is_sound_asset(n)]
+        # 11/30: 素材の .zip（旗 JR_ASSET_ZIP）も別に送る。受付が受けなければ外して理由を書く（描画は続ける）
+        zips = [(n, ap) for n, ap in todo if Path(n).suffix.lower() in ZIP_ASSET_SUFFIXES]
         todo = [(n, ap) for n, ap in todo if not is_pro_asset(n) and not is_library_asset(n) and not is_splat_asset(n)
-                and not is_sound_asset(n)]
+                and not is_sound_asset(n) and Path(n).suffix.lower() not in ZIP_ASSET_SUFFIXES]
         scene_id = out["scene_id"]
         if todo:
             out = self.upload_assets(scene_id, todo)
@@ -1024,6 +1029,13 @@ class Client:
                     raise
                 missing += [f"{n} (this server does not take sound files here; pack the sound into the .blend)"
                             for n, _ in sounds]
+        if zips:
+            try:
+                out = self.upload_assets(scene_id, zips)
+            except ClientError as exc:
+                if exc.status != 400 or exc.error != "unsupported":
+                    raise
+                missing += [f"{n} (this server does not take .zip files yet; send the files inside it instead)" for n, _ in zips]
         if libs:
             try:
                 out = self.upload_assets(scene_id, libs)
@@ -1667,6 +1679,28 @@ def same_origin(url: str, server: str) -> bool:
     return a is not None and a == b and bool(a[1])
 
 
+ALLOW_HTTP_ENV = "JANCTION_RENDER_ALLOW_HTTP"
+
+
+def insecure_server(server: str) -> str:
+    """http:// で手元の外にある受付なら、鍵を送らない理由の文を返す（送ってよければ空。11/30 監査: 鍵が平文で流れる）。
+    手元の受付（127.0.0.1・localhost・::1）は http のまま使える。信頼する網の中の受付なら JANCTION_RENDER_ALLOW_HTTP=1。"""
+    import ipaddress
+
+    o = _origin(server)
+    if o is None or o[0] != "http":
+        return ""
+    host = o[1]
+    try:
+        local = ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        local = host == "localhost" or host.endswith(".localhost")
+    if local or (os.environ.get(ALLOW_HTTP_ENV) or "").strip().lower() in ("1", "true", "yes", "on"):
+        return ""
+    return (f"{server} is plain http, so the API key would travel unencrypted and was not sent. Use an https:// URL "
+            f"(the public service is {DEFAULT_SERVER}); for a server on a private network you trust, set {ALLOW_HTTP_ENV}=1.")
+
+
 def write_private(path: Path, text: str) -> None:
     """持ち主だけが読める（0600）ファイルとして書く。一時ファイルを 0600 で作ってから置き換えるので、書いている間も
     ほかの利用者に読まれない（11/10 監査: 書いた後の chmod では一瞬読める）。"""
@@ -1697,6 +1731,40 @@ ASSET_SUFFIXES = frozenset({
     ".wav", ".mp3", ".ogg", ".flac", ".m4a", ".mp4", ".mov", ".webm", ".avi", ".mkv", ".m4v",
 })
 TEXT_ASSET_SUFFIXES = frozenset({".json", ".txt", ".csv", ".py"})
+# 11/30 素材の .zip（受付の旗 JR_ASSET_ZIP。受けるかは受付が決める）。中身を送る前に手元で見る（_zip_file_problem）
+ZIP_ASSET_SUFFIXES = frozenset({".zip"})
+_ZIP_JUNK = (".DS_Store", "Thumbs.db", "desktop.ini")
+
+
+def _zip_file_problem(rp: Path, scene_dir: Optional[str | Path]) -> Optional[str]:
+    """素材の .zip を送ってよいか（11/30）。シーンのフォルダの中にあり、中身が全部素材の型（画像・3D・フォント・音・動画と
+    .json / .txt / .csv）で、隠しの名前が無いときだけ。鍵や設定のファイルを zip に包んで送らせない（local_file_problem と同じ守り）。"""
+    import posixpath
+    import zipfile
+    if scene_dir is None:
+        return ".zip files are sent only from the scene file's own folder; pass the scene as scene_path with the zip next to it"
+    try:
+        rp.relative_to(Path(scene_dir).expanduser().resolve())
+    except (ValueError, OSError, RuntimeError):
+        return ".zip files are sent only from the scene file's own folder (or a folder below it)"
+    try:
+        with zipfile.ZipFile(rp) as z:
+            names = [i.filename for i in z.infolist() if not i.is_dir()]
+    except (zipfile.BadZipFile, OSError, ValueError, EOFError):
+        return "it is not a readable zip archive"
+    ok = ASSET_SUFFIXES | (TEXT_ASSET_SUFFIXES - {".py"})
+    bad = []
+    for n in names:
+        base = posixpath.basename(n)
+        if n.startswith("__MACOSX/") or base in _ZIP_JUNK or base.startswith("._"):
+            continue
+        if any(seg.startswith(".") for seg in n.replace("\\", "/").split("/")) or posixpath.splitext(n)[1].lower() not in ok:
+            bad.append(n)
+    if bad:
+        more = f" and {len(bad) - 5} more" if len(bad) > 5 else ""
+        return ("the zip holds files that are not sent as assets (" + ", ".join(bad[:5]) + more
+                + "); a zip may hold only images, 3D files, fonts, audio, video and .json / .txt / .csv")
+    return None
 
 
 def _hidden_part(p: Path) -> Optional[str]:
@@ -1740,6 +1808,8 @@ def local_file_problem(path: str | Path, scene_dir: Optional[str | Path] = None,
         return None
     if ext == ".gz" and rp.name.lower().endswith(".bobj.gz"):
         return None                   # 液体の面のキャッシュ（ほかの .gz は送らない）
+    if ext in ZIP_ASSET_SUFFIXES:
+        return _zip_file_problem(rp, scene_dir)
     if ext not in ASSET_SUFFIXES:
         return (f"{ext or 'a file without an extension'} is not an asset type that is sent (images, 3D files with their .bin "
                 "and .mtl, .blend, fonts, audio and video)")

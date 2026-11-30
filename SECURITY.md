@@ -15,7 +15,7 @@ Please test only against resources you control: your own API keys, your own uplo
 
 ## What we already do
 
-The current isolation model, rate limits, data retention and the summary of the external review (2026-10-01 and 10-02) are described at https://render.janction.jp/security . Since 2026-10-08 Cycles renders also run inside gVisor (a second isolation layer); EEVEE renders do not run in gVisor yet.
+Each render runs in an isolated, disposable environment that is created for that job and destroyed afterwards. It has no network access and no administrative privileges, and it cannot reach other users' data or our internal systems. `.blend` files are opened with auto-execution disabled. API keys are stored as hashes and all traffic is encrypted (HTTPS). The details we publish (isolation, keys, data retention and the summary of the external review) are at https://render.janction.jp/security .
 
 ## Supported versions
 

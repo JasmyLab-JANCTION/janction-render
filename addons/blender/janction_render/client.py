@@ -224,6 +224,35 @@ class MultipartBody:
                 self._fh = None
 
 
+def _origin(url: str) -> tuple[str, str, Optional[int]]:
+    """(scheme, host, port) of a URL, with the default port filled in."""
+    try:
+        p = urllib.parse.urlsplit(str(url or ""))
+        scheme = p.scheme.lower()
+        return scheme, (p.hostname or "").lower(), p.port or {"http": 80, "https": 443}.get(scheme)
+    except ValueError:
+        return "", "", None
+
+
+def same_origin(url: str, server: str) -> bool:
+    """True when url has the scheme, host and port of server. The API key is sent only there."""
+    a = _origin(url)
+    return bool(a[1]) and a == _origin(server)
+
+
+class _KeyStaysHome(urllib.request.HTTPRedirectHandler):
+    """urllib copies every header to the request it makes for a redirect. The API key must not
+    follow a redirect to another origin (scheme, host or port), so it is dropped there (2026-11-30)."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        new = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if new is not None and _origin(newurl) != _origin(req.full_url):
+            for store in (new.headers, new.unredirected_hdrs):
+                for name in [n for n in store if n.lower() == "x-api-key"]:
+                    del store[name]
+        return new
+
+
 _OPENER = None
 
 
@@ -231,7 +260,7 @@ def _default_urlopen(req: urllib.request.Request, timeout: float):
     """urllib's urlopen, with certifi's CA bundle when Blender's Python ships it (macOS has no system certs)."""
     global _OPENER
     if _OPENER is None:
-        handlers = []
+        handlers: list[Any] = [_KeyStaysHome()]
         try:
             import ssl
             import certifi  # type: ignore
@@ -488,10 +517,11 @@ class Client:
         """(status, headers, body) of one resumable-upload call. HTTP errors come back as a status; no answer is JRError."""
         headers = {"User-Agent": USER_AGENT, "X-Client": CLIENT_NAME, "Accept": "application/json",
                    "Tus-Resumable": "1.0.0", **extra}
-        if self.api_key:
+        full = url if url.startswith("http") else self.server + url
+        # the upload URL comes from the server's answer: the key goes with it only when it is this server (2026-11-30)
+        if self.api_key and same_origin(full, self.server):
             headers["X-API-Key"] = self.api_key
-        req = urllib.request.Request(url if url.startswith("http") else self.server + url, data=data, method=method,
-                                     headers=headers)
+        req = urllib.request.Request(full, data=data, method=method, headers=headers)
         try:
             resp = self._urlopen(req, timeout=timeout)
             try:

@@ -28,6 +28,7 @@ jobs:
         id: diff
         run: python scripts/client_changed.py dist/*.whl
       - if: steps.diff.outputs.changed == 'true'
-        uses: pypa/gh-action-pypi-publish@release/v1
+        # 11/30: 外の作者の Action はコミットで固定する（タグ・枝は動かせる）。上げるのは dependabot（github-actions）
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
       - if: steps.diff.outputs.changed != 'true'
         run: echo "::notice::No client change since the latest PyPI release; nothing published."

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.346 - 2026-11-30
+
+- Key handling: the Python client, CLI and local MCP no longer send the API key to a plain `http://` server other than this machine (127.0.0.1 / localhost). For a server on a private network you trust, set `JANCTION_RENDER_ALLOW_HTTP=1`. The public service is https and is not affected.
+- The Blender add-on and `jr_submit` (the DCC submit tool) drop the API key when a redirect leads to another origin, and write the saved key file readable by its owner only from the start.
+- Assets: the CLI and the local MCP send a `.zip` of assets that sits in the scene's folder (images, 3D files, fonts, sound, video and `.json` / `.txt` / `.csv`); the service unpacks it next to the scene. A zip with other file types inside is left out with the reason.
+
 ## 0.4.345 - 2026-11-29
 
 - Priority when the queue is long: an estimate for a final, or a final still waiting, includes `priority_offer` when the wait is about 3 minutes or more (the price now and with priority). The local MCP keeps it and tells the agent to ask the user once.
@@ -589,7 +595,7 @@
 - When the preview check says fix, the job reply starts with next_action.
 - billing adds available_yen (free credit plus prepaid credit) and a one-line tell_user in English and Japanese.
 - POST /v1/keys/rotate issues a new key for the same account (the old key works for an hour); DELETE /v1/keys/current stops the key you call with.
-- Optional (off by default): JR_FINAL_NEEDS_ESTIMATE returns the estimate first (409 needs_estimate) for a final with no preview or estimate of the scene.
+- Optional (off by default): a server setting returns the estimate first (409 needs_estimate) for a final with no preview or estimate of the scene.
 
 ## 0.4.230 - 2026-11-03
 
@@ -604,9 +610,9 @@
 ## 0.4.229 - 2026-11-02
 
 - The default per-key daily spending cap (10,000 JPY) is withdrawn as well. Caps set per key (POST /v1/me/limits), max_yen and the auto top-up limits stay.
-- Cycles estimates grow with resolution to the power 0.8 (JR_PIXEL_EXPONENT): on 201 first finals of the last 25 days, estimates within 0.5x to 2x of the real time went from 75% to 85%.
-- A key that has never paid can finish its first render when the shortfall is small (up to 100 JPY, JR_FIRST_SHORTFALL_GRACE_YEN): once per key, and once per network every 30 days.
-- tools/price_honesty_report.py reports keys stopped at payment, what they did next and what the service absorbed.
+- Cycles estimates grow with resolution to the power 0.8: on 201 first finals of the last 25 days, estimates within 0.5x to 2x of the real time went from 75% to 85%.
+- A key that has never paid can finish its first render when the shortfall is small (up to 100 JPY, a server setting): once per key, and once per network every 30 days.
+- An operator tool reports keys stopped at payment, what they did next and what the service absorbed.
 - The Japanese workbench shows the preview check in Japanese (the check's English sentences were shown as they were).
 - The site's own sessions are no longer listed as connected apps (GET /v1/connections and Settings): each visit to /start added one "an MCP client".
 - Jobs made from the site's samples say which sample (input.sample), so a work keeps its name after a reload.
@@ -614,9 +620,9 @@
 
 ## 0.4.228 - 2026-11-02
 
-- The amount asked of the user (the 402 shortfall, the spending-cap check, the estimate and its decision) is the expected cost of the part the free time does not cover, not the 1.5x hold (JR_HONEST_PRICE, on by default). The hold is still up to 1.5x the estimate, within the balance and the caps; anything above the hold is still not charged.
+- The amount asked of the user (the 402 shortfall, the spending-cap check, the estimate and its decision) is the expected cost of the part the free time does not cover, not the 1.5x hold. The hold is still up to 1.5x the estimate, within the balance and the caps; anything above the hold is still not charged.
 - The default per-request spending cap (3,000 JPY) is withdrawn. The 10,000 JPY per day cap, caps set per key (POST /v1/me/limits) and max_yen stay.
-- Estimates: EEVEE jobs use EEVEE measurements with a unit that barely grows with resolution (JR_EEVEE_UNITS); a new scene's own preview counts for half as a floor when a key's recent finals are the base; the estimate follows the same chunk plan as the submission (max_yen equal to the estimate no longer gets a 403).
+- Estimates: EEVEE jobs use EEVEE measurements with a unit that barely grows with resolution; a new scene's own preview counts for half as a floor when a key's recent finals are the base; the estimate follows the same chunk plan as the submission (max_yen equal to the estimate no longer gets a 403).
 - A request split into parts keeps one total under its cap across parts and retries; work that finishes after a cancel is not charged; the same Idempotency-Key with a different body gets 409; an optional cap on renders running at once per key (off by default).
 - The scorecard and the journey report count test keys as tests.
 
@@ -651,7 +657,7 @@
 
 ## 0.4.223 - 2026-11-02
 
-- A bpy script that takes long to build its scene no longer fails its preview for that reason alone: the time measured when the scene was read (the info job runs the script) is added to the time limit of each preview and final part, from 20 s up to JR_BUILD_ALLOWANCE_MAX_S (default 180 s). Only the GPU time used is counted, as before. A 200 KB city generator that took 69 s to build ran out of the 120 s preview limit on 11/2.
+- A bpy script that takes long to build its scene no longer fails its preview for that reason alone: the time measured when the scene was read (the info job runs the script) is added to the time limit of each preview and final part, from 20 s up to a server setting (default 180 s). Only the GPU time used is counted, as before. A 200 KB city generator that took 69 s to build ran out of the 120 s preview limit on 11/2.
 - When a part still runs out of time, the error says how long the script took to build, and the failure is SCRIPT_BUILD_SLOW (category JOB_TIMEOUT, not retryable) with advice that fits: build faster or send the saved .blend; lowering samples or resolution does not help.
 - Common failures (SCRIPT_BUILD_SLOW, RENDER_TIMEOUT, SCRIPT_ERROR, OUT_OF_MEMORY, WORKER_LOST, MISSING_TEXTURE) carry reason_ja and recommended_action_ja, and the Japanese workbench shows them instead of the English text.
 - /start and the upload result page send Cloudflare-CDN-Cache-Control: no-store. 0.4.221 left the 30-minute CDN header on /start while its Cache-Control said private, so Cloudflare kept the workbench for 30 minutes and served everyone the same CSP nonce.
@@ -679,7 +685,7 @@
 
 - Notion's AI is a known app on the connection page: someone who connected from Notion can continue with the same account (credit, free time left and renders) when they connect from another AI app on the same browser.
 - Stripe's payment page names the key the credit goes to ("Credit goes to key jr_…") for top-ups, auto top-up sign-ups and monthly plans.
-- Behind JR_ACCOUNT_BROWSER (off): /start, the workbench and the pricing page continue the account this browser connected from an AI app instead of making a new key; the sign-in-only email (purpose=login, no notices) behind JR_XAI_EMAIL_LOGIN.
+- Behind a server setting (off): /start, the workbench and the pricing page continue the account this browser connected from an AI app instead of making a new key; the sign-in-only email (purpose=login, no notices) behind a server setting.
 
 ## 0.4.217 - 2026-11-02
 
@@ -698,7 +704,7 @@
 
 - New look for every page: a ruled broadsheet (paper, ink, one orange accent; Gloock headlines and DM Mono text, both served from /static, no third-party font host). Light and dark follow the OS and can be pinned with the ◐ button. Words, URLs, canonical/hreflang, JSON-LD, llms.txt, facts.json and the sitemap are unchanged.
 - Front page: the uploader (the same engine as /start) sits on the page, with a rate card, three ways to start, live usage (external use only, from /v1/stats), the connect lines, how it works, the Render Journal, a budget calculator and the guides.
-- /start is the workbench (render, works, tools, settings; the jr-studio-demo screen on the real API) in the same look. JR_START_V2=0 keeps the plain three-view page; ?ui=v1 always shows it.
+- /start is the workbench (render, works, tools, settings; the jr-studio-demo screen on the real API) in the same look. a server setting keeps the plain three-view page; ?ui=v1 always shows it.
 - /pricing, /examples (the Render Journal) and each example's page are rebuilt in the new look with the same numbers (billing settings, examples.json).
 - CSP gains font-src 'self'; /static/ serves the fonts and the wordmark.
 - The workbench is in English and Japanese (the language switch keeps your place) and uses the system font. Works are read from the key on the server, so a pasted key shows them on any browser; the key is shown by its prefix only.
@@ -738,7 +744,7 @@
 
 ## 0.4.209 - 2026-10-29
 
-- A bpy script that calls jr_assets.material, import_model or world_hdri with a literal name, sent without any file under that name, is refused at submit (400 bad_asset, code MISSING_ASSET, recommended_action ADD_ASSETS) with missing_assets and the asset_urls to send, instead of failing on the GPU with FileNotFoundError. Calls inside try and names held in variables are left alone. JR_ASSET_PRECHECK=0 turns the check off.
+- A bpy script that calls jr_assets.material, import_model or world_hdri with a literal name, sent without any file under that name, is refused at submit (400 bad_asset, code MISSING_ASSET, recommended_action ADD_ASSETS) with missing_assets and the asset_urls to send, instead of failing on the GPU with FileNotFoundError. Calls inside try and names held in variables are left alone. a server setting turns the check off.
 
 ## 0.4.208 - 2026-10-29
 
@@ -773,14 +779,13 @@
 - A spending cap applies to the whole render request. The per-job cap (3,000 JPY by default) is now checked against the request's total hold, however the service splits a long final into parts internally; splitting never increases the cap and paying more does not lift it. The estimate (decision, cost.within_caps, next), the submission (403 spend_cap_exceeded before any 402) and the restart after a payment use the same rule (decision.cap_reasons). The per-part check of 0.4.195 is withdrawn.
 - robots.txt no longer disallows /mcp (the MCP endpoint is the agents' regular entrance; Cloudflare's AI Crawl Control had counted Claude-User's /mcp calls as violations) and allows the public read-only JSON under /v1 (/v1/pricing, /v1/capabilities, /v1/health, /v1/outcomes).
 - llms.txt (English and Japanese) explains how to pay: card registration through card_offer.link (nothing is charged, it adds free GPU time), top-ups through billing(topup_yen=N) and the Pay panel on /start, auto top-up and monthly plans in billing(), and what the 402 carries.
-- billing() and GET /v1/me say low_balance when the credit is below a threshold (JR_LOW_BALANCE_YEN, 100 JPY by default) after the welcome credit; the MCP reply adds one line to next.
-- Public pages and llms.txt are cacheable for 30 minutes at the CDN (public, max-age=1800, stale-while-revalidate=3600; JR_HTML_MAX_AGE); the deploy purges the cache. API responses stay no-store.
-- Every monitoring and verification tool identifies itself with User-Agent janction-internal/<tool>, so Cloudflare analytics can exclude JANCTION's own traffic with one filter.
+- billing() and GET /v1/me say low_balance when the credit is below a threshold after the welcome credit; the MCP reply adds one line to next.
+- Public pages and llms.txt are cacheable for 30 minutes at the CDN (public, max-age=1800, stale-while-revalidate=3600; a server setting); the deploy purges the cache. API responses stay no-store.
 - The FAQ, /pricing, llms.txt, facts.json, /for-teams and the README say the same thing about caps: the cap set for a render request applies to the whole request, however it is split internally.
 
 ## 0.4.202 - 2026-10-28
 
-- Prices, limits and retention have one source: pricing.yaml in the repository. The README, the PyPI description, the extension and plugin descriptions, the skill and the stdio tool descriptions are generated from it (tools/terms_sync.py), and a CI check fails when a generated file is stale, when a published file still says 'free beta', '10 GPU-minutes', a 500 JPY welcome credit, 'from 500 JPY' or a 240-frame limit, or when the version numbers disagree. scripts/check_live.py compares the live site, PyPI and the public README with the same file and tells a stale CDN copy from a stale origin.
+- Prices, limits and retention have one source: pricing.yaml in the repository. The README, the PyPI description, the extension and plugin descriptions, the skill and the stdio tool descriptions are generated from it (an operator tool), and a CI check fails when a generated file is stale, when a published file still says 'free beta', '10 GPU-minutes', a 500 JPY welcome credit, 'from 500 JPY' or a 240-frame limit, or when the version numbers disagree. scripts/check_live.py compares the live site, PyPI and the public README with the same file and tells a stale CDN copy from a stale origin.
 - Every estimate carries decision: can_execute, blocking_reasons, required_actions and runs_after_payment, decided in one place. cost.within_caps, the MCP next text, the payment wording, /start and the preflight checks all read it, so a render blocked by a spending cap is no longer described as 'top up and it runs'. The per-job cap applies to each part's hold and the per-day cap to the sum of the parts; decision.caps shows the arithmetic.
 - Estimates say how sure they are with one word (high / medium / low) in both calibration and uncertainty. The long max_frames_per_job_deprecated note is gone from every reply; a short note stays on /v1/pricing, facts.json and capabilities.
 - scene_url accepts GitHub and Hugging Face file pages: /blob/ links are read as the raw file, and a link that returns a web page (HTML) is refused with the reason and the fix instead of 'the GLB is damaged'.
@@ -798,7 +803,7 @@
 
 ## 0.4.200 - 2026-10-28
 
-- The new page design and the studio layout of /start that went out with 0.4.197 are withdrawn again (they were merged, then carried into production by the 0.4.198/0.4.199 deploys): every page is back to its previous look, /start is the previous form, and the studio only appears with JR_START_V2 set. Nothing else changes.
+- The new page design and the studio layout of /start that went out with 0.4.197 are withdrawn again (they were merged, then carried into production by the 0.4.198/0.4.199 deploys): every page is back to its previous look, /start is the previous form, and the studio only appears with a server setting set. Nothing else changes.
 
 ## 0.4.199 - 2026-10-28
 
@@ -814,7 +819,7 @@
 
 ## 0.4.197 - 2026-10-28
 
-- New look for every page: dark background, orange accent, a fixed header (Products, Examples, Pricing, Benchmarks, Facts, language, Try free) and a footer with the full site map. The top page follows the agreed layout: the original headline and wording, a studio still rendered on JANCTION (the script is /samples/hero_studio.py), a 'works with' strip, the four steps as cards and, when the night batch has rendered them, three real examples; the detailed tables follow. /start is now the studio layout (the same form as the jr-studio-demo mock: left rail, drop zone that previews at once, result with finishing options, works, settings); ?ui=v1 keeps the previous form and JR_START_V2=0 restores it. Content, URLs, structured data and llms.txt are unchanged.
+- New look for every page: dark background, orange accent, a fixed header (Products, Examples, Pricing, Benchmarks, Facts, language, Try free) and a footer with the full site map. The top page follows the agreed layout: the original headline and wording, a studio still rendered on JANCTION (the script is /samples/hero_studio.py), a 'works with' strip, the four steps as cards and, when the night batch has rendered them, three real examples; the detailed tables follow. /start is now the studio layout (the same form as the jr-studio-demo mock: left rail, drop zone that previews at once, result with finishing options, works, settings); ?ui=v1 keeps the previous form and a server setting restores it. Content, URLs, structured data and llms.txt are unchanged.
 
 ## 0.4.196 - 2026-10-28
 
@@ -822,7 +827,7 @@
 
 ## 0.4.195 - 2026-10-28
 
-- The browser page /start has a studio layout behind a flag (JR_START_V2, off by default; open /start?ui=v2 to see it, ?ui=v1 for the previous form): a left rail (Render, Works, Settings), a drop zone that starts the free preview the moment a file lands, the result on the stage with the finishing options beside it, a Works view listing this key's previews and finals, and a Settings view (key, credit and top-up, connected AIs, email on completion). The rendering engine, prices, 402 flow and measurements are the same code as before; only the layout changed.
+- The browser page /start has a studio layout behind a flag: a left rail (Render, Works, Settings), a drop zone that starts the free preview the moment a file lands, the result on the stage with the finishing options beside it, a Works view listing this key's previews and finals, and a Settings view (key, credit and top-up, connected AIs, email on completion). The rendering engine, prices, 402 flow and measurements are the same code as before; only the layout changed.
 
 ## 0.4.194 - 2026-10-28
 
@@ -893,7 +898,7 @@
 - OpenCode: `janction-render connect opencode` adds a remote entry under `mcp` in `~/.config/opencode/opencode.json` (`opencode.jsonc` when present); sign in with `opencode mcp auth janction-render`.
 - GitHub Copilot CLI: `janction-render connect copilot` adds the server to `~/.copilot/mcp-config.json` (`$COPILOT_HOME` when set) with `"tools": ["*"]`; sign in with `/mcp auth janction-render`. The Claude Code marketplace in this repository also installs in Copilot CLI.
 - Guides /opencode-blender, /qwen-code-blender and /copilot-cli-blender, rows in the connection tables, llms.txt and README. The app compatibility table now lists Cursor as verified (an outside key rendered a 792-frame animation on 2026-10-27) and adds Kimi Code, Qwen Code and Copilot CLI as not yet verified by outside use.
-- Keys from Qwen Code (OAuth name `Qwen Code MCP Client`) are counted as `qwen-code`. `tools/unknown_apps.py` lists the client names behind "MCP (other apps)" in the public stats.
+- Keys from Qwen Code (OAuth name `Qwen Code MCP Client`) are counted as `qwen-code`. an operator tool lists the client names behind "MCP (other apps)" in the public stats.
 
 ## 0.4.180 - 2026-10-27
 
@@ -905,7 +910,7 @@
 ## 0.4.179 - 2026-10-27
 
 - Previews and finals without an `engine` now use the scene's own engine (read by scene_info): an EEVEE .blend renders with EEVEE instead of Cycles. Pass `engine='cycles'` or `engine='eevee'` to choose. On 10/27 an EEVEE scene from /start was previewed with Cycles and ran out of its 120 seconds; it would also have looked different from the scene. Preflight's `ENGINE_DIFFERS` now appears only when Cycles is asked for an EEVEE scene.
-- Fixed: a .blend saved with video output (FFmpeg) stopped the worker's setup at the output format (Blender 5 accepts no PNG while the output kind is video), so the requested samples, resolution and the preview time limit were never applied and Blender rendered with the file's own settings (4096 samples on 10/27, 120-second timeout). The output kind is switched to images first (`JR_MEDIA_TYPE_IMAGE` in the log).
+- Fixed: a .blend saved with video output (FFmpeg) stopped the worker's setup at the output format (Blender 5 accepts no PNG while the output kind is video), so the requested samples, resolution and the preview time limit were never applied and Blender rendered with the file's own settings (4096 samples on 10/27, 120-second timeout). The output kind is switched to images first (a server setting in the log).
 - Scripts: popup and dialog calls (`window_manager.popup_menu`, `invoke_props_dialog` and similar) are skipped like the script's own render call; Blender crashes on them without a window (exit 139), and a try/except in the script cannot catch it.
 - A script that crashes Blender (exit 139 while running it) is reported as `SCRIPT_CRASHED` with what to remove, instead of `SCENE_READ_FAILED` with advice to re-save the file in Blender 5.0.
 
@@ -922,20 +927,20 @@
 - The price line under the main button (`/v1/estimate` pricing) names the free card path for keys that can still get it, as the MCP final offers already did.
 - New browser events `card_offer_seen` (the card offer was drawn on the page) and `free_short_shown` are recorded; `free_short_shown` from 0.4.176 had been dropped by the event allowlist.
 - A payer on the Japanese /start gets Japanese payment pages end to end: the top-up chooser opens in Japanese, a checkout page is reused only in the same language (`checkout_sessions.lang`; earlier rows count as English), `POST /v1/billing/checkout` takes `lang`, and the panel's pay button creates a Japanese checkout on the click instead of the English one the 402 made. Before, picking 100 JPY on the Japanese chooser reused the English page from the 402 and the return page was English.
-- `tools/stripe_test_local.py --set JR_NAME=VALUE` passes flags to the local receptionist without touching the env file that holds the test key.
+- An operator tool passes flags to the local receptionist without touching the env file that holds the test key.
 
 ## 0.4.176 - 2026-10-26
 
-- A free short version, behind the switch `JR_FREE_SHORT` (off by default; with it off nothing changes). When a video final does not fit the free GPU time left, `POST /v1/estimate` and the MCP estimates (render_estimate, the follow-up after a preview, the final offers) add `cost.free_short`: the longest of 5, 4 or 3 seconds at up to 1280x720 (same samples) that the receptionist would run for free, with the frame range and size to send. /start shows it as a second button under the paid main button, and the MCP pay sentence offers it as a second path; the render is shortened only when the user picks it. Submitting a job does not search for it.
-- `tools/stripe_test_local.py` passes the other `JR_` values of its env file to the local receptionist.
+- A free short version, behind the switch a server setting (off by default; with it off nothing changes). When a video final does not fit the free GPU time left, `POST /v1/estimate` and the MCP estimates (render_estimate, the follow-up after a preview, the final offers) add `cost.free_short`: the longest of 5, 4 or 3 seconds at up to 1280x720 (same samples) that the receptionist would run for free, with the frame range and size to send. /start shows it as a second button under the paid main button, and the MCP pay sentence offers it as a second path; the render is shortened only when the user picks it. Submitting a job does not search for it.
+- An operator tool passes the other `JR_` values of its env file to the local receptionist.
 
 ## 0.4.175 - 2026-10-26
 
-- With `JR_TOPUP_SHORTFALL` on (minimum top-up 100 JPY), the pricing page and /start said that a top-up from 100 JPY opens 5 GB .blend files: the page-wide rewrite of "from 500 JPY" to the minimum top-up also hit the paid-key condition, which is 500 JPY or more paid in total (`entitlements.paid_min_yen`). Those sentences, the estimate note and `purchase_required` for sizes above 1920x1080, and the per-image time note now say "500 JPY or more in total" and are not rewritten. The top-up page opened from the 5 GB button shows only amounts that reach that total (no 100 JPY tile, no card registration). The switch was on for about 3 minutes (13:52-13:55 JST) and is off until this is deployed; no checkout was created in that window.
+- With a server setting on (minimum top-up 100 JPY), the pricing page and /start said that a top-up from 100 JPY opens 5 GB .blend files: the page-wide rewrite of "from 500 JPY" to the minimum top-up also hit the paid-key condition, which is 500 JPY or more paid in total (`entitlements.paid_min_yen`). Those sentences, the estimate note and `purchase_required` for sizes above 1920x1080, and the per-image time note now say "500 JPY or more in total" and are not rewritten. The top-up page opened from the 5 GB button shows only amounts that reach that total (no 100 JPY tile, no card registration). The switch was on for about 3 minutes (13:52-13:55 JST) and is off until this is deployed; no checkout was created in that window.
 
 ## 0.4.174 - 2026-10-26
 
-- Pay only the shortfall, behind the switch `JR_TOPUP_SHORTFALL` (off by default; with it off, prices and every page are unchanged). When on, the minimum top-up is `JR_TOPUP_SHORTFALL_MIN_YEN` (100 JPY) and the checkout made by a 402 rounds the shortfall up to 100 JPY (68 → 100, 158 → 200, 501 → 600) instead of 500 / 1,000 JPY steps. Web, MCP and the pricing, terms and commerce pages read the same value; the estimate carries `cost.topup_yen` so the sentence before the render names the amount the 402 will ask for. The held order of a 402 still starts by itself after payment, once. A checkout created before the switch keeps its amount, and a key that has paid before is still offered 2,000 JPY.
+- Pay only the shortfall, behind the switch a server setting (off by default; with it off, prices and every page are unchanged). When on, the minimum top-up is a server setting (100 JPY) and the checkout made by a 402 rounds the shortfall up to 100 JPY (68 → 100, 158 → 200, 501 → 600) instead of 500 / 1,000 JPY steps. Web, MCP and the pricing, terms and commerce pages read the same value; the estimate carries `cost.topup_yen` so the sentence before the render names the amount the 402 will ask for. The held order of a 402 still starts by itself after payment, once. A checkout created before the switch keeps its amount, and a key that has paid before is still offered 2,000 JPY.
 
 ## 0.4.173 - 2026-10-26
 
@@ -1065,14 +1070,14 @@ The live, per-version list is at https://render.janction.jp/changelog (Atom: htt
 - Final renders with several cameras are planned like any other final: heavy angles go out one camera per part, and a part renders only its own cameras. Before, two heavy 1080p angles shared one 240-second part and could not recover after a timeout (docs/81).
 - Before rendering, each frame or camera image is checked against the time limit (240 s on free keys, up to 1800 s on prepaid keys). If it clearly cannot fit, nothing is queued: 422 `estimate_exceeds_limit` (code `RENDER_ESTIMATE_EXCEEDS_LIMIT`) lists lower-resolution, lower-sample and prepaid options with their estimates. Settings are never lowered automatically. `render_estimate` / `POST /v1/estimate` return the same `feasibility`.
 - A failed final now says which unit ran out of time, the limit, what was delivered, what was counted and the options (`failure.subcode`, `failure.alternatives`).
-- A final that timed out without delivering anything is not charged and does not use free GPU time (up to 3 a day per key, `JR_TIMEOUTS_FORGIVEN_PER_KEY_PER_DAY`). The same settings are not rendered again after such a timeout unless something changes or `rerender=true`. Timeout retries per job are capped (`JR_JOB_RETRY_SECONDS_MAX`).
+- A final that timed out without delivering anything is not charged and does not use free GPU time (up to 3 a day per key, a server setting). The same settings are not rendered again after such a timeout unless something changes or `rerender=true`. Timeout retries per job are capped (a server setting).
 - Sending the same final again from /start or an MCP client while it is still queued or rendering returns that job instead of starting another (`duplicate_of`, code `RENDER_DUPLICATE_REQUEST`); `rerender=true` renders it again on purpose. REST calls without an Idempotency-Key still get a second job, marked `possible_duplicate_of`. /start no longer sends while a render is running.
 
 ## 0.4.147 (2026-10-19)
 
 - DeepSeek: a connection guide at /deepseek-blender (DeepSeek Harness through the official dsh-mcp-client with a Bearer key, the DeepSeek API through function calling, the web chat through /start), rows in the connect tables, and the aliases /integrations/deepseek, /deepseek, /deepseek-harness. Verified with dsh 0.2.1-rc.2 against a local server (2026-07-28 revision, server/discover and tools/list, 12 tools).
 - examples/deepseek_tool_calling.py bridges the MCP tools to DeepSeek function calling; render_final asks before spending GPU time.
-- tools/deepseek_aio.py measures DeepSeek's own Search / Fetch API for 42 queries and the priority pages; without DEEPSEEK_API_KEY it reports "unverified". tools/aio_ask.py gains a deepseek engine.
+- An operator tool measures DeepSeek's own Search / Fetch API for 42 queries and the priority pages; without DEEPSEEK_API_KEY it reports "unverified". an operator tool gains a deepseek engine.
 - found_via accepts "deepseek"; public statistics name DeepSeek and DeepSeek Harness.
 
 ## 0.4.146 (2026-10-19)
@@ -1103,7 +1108,7 @@ The live, per-version list is at https://render.janction.jp/changelog (Atom: htt
 
 ## 0.4.140 (2026-10-19)
 
-Keep going after a result (behind `JR_UX_GROW`).
+Keep going after a result (behind a server setting).
 
 - The web page lists up to five earlier finals whose scene is still kept; one press renders again with the same scene and settings, no upload.
 - Under a finished final: render the same scene again with other settings (the settings panel opens), or a turntable video of it.
@@ -1139,9 +1144,9 @@ Keep going after a result (behind `JR_UX_GROW`).
 After a preview: the next step and its price.
 
 - The estimate carries `pricing`: one of `free_time` (covered by free GPU time, nothing to pay), `credit` (about N JPY from your credit, nothing more to pay; the held amount is the ceiling), `topup_needed` (the shortfall, the minimum top-up and what stays afterwards; after paying, the held render starts by itself) or `beta`, with an English and a Japanese sentence. Credit is never called free.
-- MCP `render_preview` (behind `JR_UX_MCP_PRICING`) returns `final_offers`: for an animation the whole animation (estimated over all its frames) and one frame as a still are separate offers; a still, several cameras and presets get their own. A range the scene does not report is never widened. Paid offers carry `requires_user_confirmation` and `confirm_with` (render_final arguments with `max_yen` set to the held amount and an `idempotency_key`).
+- MCP `render_preview` (behind a server setting) returns `final_offers`: for an animation the whole animation (estimated over all its frames) and one frame as a still are separate offers; a still, several cameras and presets get their own. A range the scene does not report is never widened. Paid offers carry `requires_user_confirmation` and `confirm_with` (render_final arguments with `max_yen` set to the held amount and an `idempotency_key`).
 - MCP passes the details of `spend_cap_exceeded` (403) and says not to raise caps.
-- The web page (behind `JR_UX_START_CTA`, `JR_UX_START_DETAILS`, `JR_UX_START_RESUME`) shows one main button under a preview (finish the image, make the video of all frames, or finish every camera angle) with the estimated time and price, an optional settings panel (size, quality, frames, output) that re-estimates on every change, and, when credit is short, holds the render and starts it by itself after payment.
+- The web page (behind a server setting, a server setting, a server setting) shows one main button under a preview (finish the image, make the video of all frames, or finish every camera angle) with the estimated time and price, an optional settings panel (size, quality, frames, output) that re-estimates on every change, and, when credit is short, holds the render and starts it by itself after payment.
 - The top-up page names the render that starts after the payment; the payment page links back to the web page.
 - The preview check records the scene's frame range.
 
@@ -1549,7 +1554,7 @@ Receptionist, GPU worker, CLI / local MCP server and Blender add-on 0.1.6 (docs/
 
 - **Resumable uploads (off until a server setting).** `POST /v1/uploads` takes a file in parts (tus 1.0: `HEAD` for the offset, `PATCH` parts of up to 96 MB, under Cloudflare's 100 MB per request) and resumes after a dropped connection, a closed browser tab or a receptionist swap; the same file picked again (same name, size and sha256 or browser timestamp) continues where it stopped. `.blend` files up to 5 GiB for keys with a registered card or prepaid credit, 1 GiB otherwise; one upload at a time per key; daily totals stay 5 GB for keys without a card, 10 GiB with one, 1 GiB per network without a key. a server setting opens it only to the keys in a server setting. While it is off, `/upload` and `/start` stay as they were and the clients fall back to single uploads.
 - **Clients.** The CLI, the local MCP server and the Blender add-on 0.1.6 send scenes over 64 MiB in parts when the service offers it, and continue an interrupted upload when run again.
-- **GPU worker (off until set).** a server setting keeps a scene of 256 MB or more on the machine between frame chunks; a server setting shows it to the render container read-only instead of copying it in; a server setting makes a worker skip larger scenes. Always on: the scene goes into the container from a file instead of memory, chunk timeouts add a server setting seconds per GB above 256 MB, and the worker reports the copy and load seconds.
+- **GPU worker (off until set).** A server setting keeps a scene of 256 MB or more on the machine between frame chunks; a server setting shows it to the render container read-only instead of copying it in; a server setting makes a worker skip larger scenes. Always on: the scene goes into the container from a file instead of memory, chunk timeouts add a server setting seconds per GB above 256 MB, and the worker reports the copy and load seconds.
 - **Fixes.** The `.blend` check reads the first bytes instead of the whole file (the receptionist has 2 GB of memory); a `/upload` link adopted by a key is hard-linked instead of copied; multipart temp files go to the data disk instead of the 256 MB in-memory `/tmp`; the 1 MB body cap applies again to the JSON routes under `/v1/files`; a local path as `scene_url` points to `/upload`; a batch retry that lands while the batch is finishing is no longer lost.
 - **MCP.** The instructions tell the agent to send the user to `/upload` for a local file. `upload_link` / `upload_status` stay hidden until a server setting.
 
@@ -1570,7 +1575,7 @@ Receptionist; no worker change.
 
 Receptionist; no worker change.
 
-- **Switchable Product Video entry.** a server setting (default `/`) points the result-screen button and the `/v1/outcomes` note at the Video service's browser order page (`/start`) once that is deployed, without a release here.
+- **Switchable Product Video entry.** A server setting (default `/`) points the result-screen button and the `/v1/outcomes` note at the Video service's browser order page (`/start`) once that is deployed, without a release here.
 - **CI.** The paid-retention test pins the disk guard (the runner has tens of GB free; the 500 GB fallback is by design). The loop-guard meta-test is marked xfail on Linux while the detector difference (anyio 4.15 / starlette 1.8 on the runner) is investigated (docs/66 §7).
 
 ## 0.4.80 (2026-10-13)
@@ -1580,7 +1585,7 @@ Receptionist; no worker change.
 - **Three problems, three guides.** The top page and /pricing link /free-blender-cloud-rendering, /render-blender-without-gpu and /blender-cloud-rendering right under the first buttons (docs/64 §11: these pages were only reachable from the list of 25 guides, and Google had crawled but not indexed most of them).
 - **/start re-checks after Stripe.** When the payment panel is open and the tab comes back, the balance and the quote are fetched again (docs/62 P1-1).
 - **Listing pack tools.** `product_video_listing_pack` / `_submit` / `_status` relay the Video service's store listing pack; gated with the other Product Video tools (a server setting).
-- **Staging gate.** `tools/stage_zip.py` builds the deploy zip only from a clean, pushed HEAD whose CI run succeeded (`--allow-red --reason` for a recorded exception) and copies it to the GPU box.
+- **Staging gate.** An operator tool builds the deploy zip only from a clean, pushed HEAD whose CI run succeeded (`--allow-red --reason` for a recorded exception) and copies it to the GPU box.
 
 ## 0.4.79 (2026-10-13)
 
@@ -1588,7 +1593,7 @@ Receptionist; no worker change.
 
 - **Condition in the same sentence.** The first "up to 500 JPY" / 「最大 500 円分」 on every page carries the card condition inside that sentence (AI answers quote excerpts, not whole pages).
 - **One rule for Render vs Product Video.** /products, llms.txt, facts.json and the `/v1/outcomes` replies say the same thing: raw renders you finish yourself (your own .blend or bpy scene, transparent stills, a plain turntable MP4, EXR, many frames) are JANCTION Render at GPU cost; a finished piece you publish as is (captions, ending, backdrop colour, looping 360, four shop images with a listing, revisions without re-rendering, projects, batches, the listing pack) is Product Video at GPU cost plus a production fee. The Video side shows the same rule (docs/65).
-- **CI.** `tools/incident.py` referenced an undefined `_data_dir`, which failed the fatal ruff check on every push since 0.4.62; fixed.
+- **CI.** An operator tool referenced an undefined `_data_dir`, which failed the fatal ruff check on every push since 0.4.62; fixed.
 
 ## 0.4.78 (2026-10-13)
 
@@ -1620,7 +1625,7 @@ Receptionist pages and the morning report; no worker change.
 
 - **Browser first in the free page's answer.** The opening of /free-blender-cloud-rendering (EN/JA) no longer says an MCP client or the CLI is needed: nothing to install, open /start, try the sample or your own file; MCP and the CLI are the other ways in (docs/64 FREE-01).
 - **Japanese wording.** "使えますです" in the sentence about a second key on the same network is fixed (a replacement rule kept the sentence's own です).
-- **Measurement for free users.** The morning report shows keys that rendered their own input (not the sample), keys that only saw the sample, and keys that got only the network's remaining welcome credit (shared Wi-Fi); `tools/gsc_import.py` groups a Search Console CSV export by search intent (free / no_gpu / cloud / upload / slow / free_farm / brand / agent) and names the receiving page (docs/64 FREE-02, FREE-04, FREE-08).
+- **Measurement for free users.** The morning report shows keys that rendered their own input (not the sample), keys that only saw the sample, and keys that got only the network's remaining welcome credit (shared Wi-Fi); an operator tool groups a Search Console CSV export by search intent (free / no_gpu / cloud / upload / slow / free_farm / brand / agent) and names the receiving page (docs/64 FREE-02, FREE-04, FREE-08).
 
 ## 0.4.73 (2026-10-13)
 
@@ -1641,14 +1646,14 @@ Receptionist and the daily reports; no worker change.
 
 - **The card option reaches agents.** When a key's free GPU time is used up and saving a card (no payment) would add free time, `402 payment_required` on both MCP servers now carries `card_offer` (with a `link` the user can open) and `tell_user` names the card option before the top-up; `how` and `next` do the same. Until now only the REST reply carried `card_offer`, so agents on Claude.ai, ChatGPT and the CLI offered only the paid top-up (docs/62).
 - **Card first on the amount chooser.** The page a 500 JPY top-up link opens (`/b/…`) shows "Register a card" first for eligible keys; `card_offer.link` opens a one-button page that leads to Stripe's card-saving page.
-- **Measurement.** `card_offer_shown` (once per key per 6 h), `topup_page_opened` / `topup_page_chosen`, and `via` on `checkout_created` (402 / api / chooser). The daily summary splits checkout pages into "opened by a person", "attached to a 402" and "0 JPY card registration"; the morning welcome line adds keys that got a 402, saw the offer and opened the card page; `tools/journey.py` follows the card path per key.
+- **Measurement.** `card_offer_shown` (once per key per 6 h), `topup_page_opened` / `topup_page_chosen`, and `via` on `checkout_created` (402 / api / chooser). The daily summary splits checkout pages into "opened by a person", "attached to a 402" and "0 JPY card registration"; the morning welcome line adds keys that got a 402, saw the offer and opened the card page; an operator tool follows the card path per key.
 
 ## 0.4.70 (2026-10-13)
 
 Receptionist and the daily IndexNow job; no worker change.
 
 - **Update dates follow the wording.** The footer date, the sitemap `lastmod` and the structured data's `dateModified` are never older than the last change to the price and free-credit wording (`billing.public_terms_date`: the pricing version or the day the card-based welcome credit started, whichever is newer). 103 of 153 sitemap URLs had kept 2026-10-08 although their wording changed on 2026-10-12. `/changelog` now carries the date of the newest release. The pricing version recorded on jobs and in the ledger is unchanged.
-- **IndexNow for every changed page.** `tools/indexnow_daily.py` remembers the `lastmod` it last sent for each URL (`data/indexnow_sent.json`) and sends every URL whose `lastmod` changed, instead of only URLs dated today. The first run sends every URL once.
+- **IndexNow for every changed page.** An operator tool remembers the `lastmod` it last sent for each URL (a server file) and sends every URL whose `lastmod` changed, instead of only URLs dated today. The first run sends every URL once.
 - **Older descriptions.** /facts, facts.json (`pricing.superseded`) and llms.txt (English and Japanese) say that the free beta, 10 free GPU-minutes per key per day from 2026-09-30 to 2026-10-08, has ended, and that articles, directory listings and search snippets from that period are out of date.
 
 ## 0.4.69 (2026-10-13)
@@ -1669,7 +1674,7 @@ Receptionist only; no worker change.
 The structural refactoring in one pass (docs/60 §14: ARCH-02, ARCH-03, SEC-04/05). Receptionist only; no worker change; no change to any URL, response or price.
 
 - **app.py split.** The 6,500-line receptionist is now shared layers (`core`, `views`, `intake`, `checkout`, `submit`, `sweep`) and route modules (`routes_public`, `routes_keys`, `routes_files`, `routes_shares`, `routes_batches`, `routes_partner`, `routes_jobs`, `routes_start`, `routes_worker`, `routes_billing`). `app.py` keeps the app, middleware, error handlers and the MCP mount, and forwards `appmod.X` reads and writes to the part that owns the name, so tests and tools did not change.
-- **Typed request bodies.** `server/schemas.py` holds pydantic models for the POST bodies; `openapi.json` is generated from them (the hand-written dicts are gone). Runtime parsing is unchanged (its error wording is the agent contract).
+- **Typed request bodies.** A server module holds pydantic models for the POST bodies; `openapi.json` is generated from them (the hand-written dicts are gone). Runtime parsing is unchanged (its error wording is the agent contract).
 - **OAuth scopes.** `render` (everything; the default and what every existing token and API key has), `read` (status, links, estimates, quota and billing only) and `share` (publish or remove share pages). A read-only connection gets `insufficient_scope` with a reconnect hint instead of rendering; the consent page says what the app will be able to do.
 
 ## 0.4.66 (2026-10-12)
@@ -1685,8 +1690,8 @@ Phase 2 and 3 leftovers (docs/60 §13). Receptionist and the stdio package; no w
 Phase 3 of the refactoring requirements, first part (docs/60 §12): one source for the numbers in every public text. Receptionist only.
 
 - **A page for "fix Blender render errors"** (/fix-blender-render-errors, en and ja): pink textures, script exceptions, a script that built nothing, no camera, no light, out of GPU memory, timeouts, import failures and our-side failures, each with the code the API and the MCP tools return and the fix.
-- **Distribution channel ledger.** `docs/channels.json` records every listing and package (state, last update) and `tools/channel_ledger.py` adds the inflow per channel tag from the ledger (keys, first success, finals, paying keys and yen).
-- **Prices, limits and retention in every public text follow the settings.** The metered price, the free preview minutes, the retention hours, the frames per job part, the minimum top-up and the welcome credit are written once (`server/terms.py`, from the billing settings) and every page, FAQ, guide, Markdown variant, llms.txt and pricing JSON is rendered through it. A new test renders every public page with unusual values (0.37 JPY, 3 minutes, 37 hours, 333 frames, 700 JPY) under both welcome models and fails if a default number is still written by hand.
+- **Distribution channel ledger.** `docs/channels.json` records every listing and package (state, last update) and an operator tool adds the inflow per channel tag from the ledger (keys, first success, finals, paying keys and yen).
+- **Prices, limits and retention in every public text follow the settings.** The metered price, the free preview minutes, the retention hours, the frames per job part, the minimum top-up and the welcome credit are written once (a server module, from the billing settings) and every page, FAQ, guide, Markdown variant, llms.txt and pricing JSON is rendered through it. A new test renders every public page with unusual values (0.37 JPY, 3 minutes, 37 hours, 333 frames, 700 JPY) under both welcome models and fails if a default number is still written by hand.
 
 ## 0.4.64 (2026-10-12)
 
@@ -1703,7 +1708,7 @@ Phase 2 of the refactoring requirements, second batch (docs/60 §10). Additive o
 - **A render being assembled cannot be cancelled** (`finalizing`): cancelling during video assembly used to leave a cancelled job with an output file. The cancel call returns the job with a note instead.
 - **Browser funnel in the scorecard.** /start events are grouped by the per-browser tag into landing → input → read → quote → render → success → download → next, with the drop at each step (visit without input, input failed, quote without render, render without success).
 - **/start** shows the key's spending caps and that failures on our side are not charged, says the remaining time in Japanese on /ja/start, and has `aria-live` progress, `role=alert` errors and labels on its inputs.
-- **Restore drill.** `tools/restore_drill.py` unpacks the latest nightly backup into a temp dir and checks integrity, the ledger invariants, the audit chain and the backup age (RPO), without touching production; backups now keep the audit `ANCHOR`.
+- **Restore drill.** An operator tool unpacks the latest nightly backup into a temp dir and checks integrity, the ledger invariants, the audit chain and the backup age (RPO), without touching production; backups now keep the audit `ANCHOR`.
 - Workers remove work directories left behind by a crashed process (older than a day) when they start.
 - **One source for the MCP servers' shared pieces.** The preset rules, the job-parameter builder and the argument docs that the remote and the stdio server used to keep as separate copies live in `janction_render/mcp_common.py`; the receptionist's preset names come from the same place.
 - **User classes and cohort retention in the scorecard.** External keys are counted as unclassified / tried / confirmed real / paying / recurring paying, and D30 and D90 retention are reported per cohort.
@@ -1716,11 +1721,11 @@ The rest of Phase 1 of the refactoring requirements (docs/60 §8, docs/61). Addi
 - **Signed webhooks.** Every `notify_url` POST carries `X-JR-Timestamp` and `X-JR-Signature: v1=hex(HMAC-SHA256(secret, "<timestamp>.<body>"))`; the per-key secret is in `GET /v1/me` (`webhook.secret`). Receivers can reject forged or replayed calls.
 - **Workers read only their own inputs.** A worker that names itself (`X-Worker-Id`) can fetch the scene and assets only for chunks assigned to it.
 - **A script that builds nothing is reported.** When a bpy script leaves Blender's startup scene untouched (default cube, light and camera), the preview critic says so (`default_scene`, check) instead of scoring the cube.
-- **Intake can be paused without stopping the service.** `tools/incident.py pause-intake "<reason>"` writes `data/INTAKE_PAUSED`; new renders get 503 `intake_paused` (`WORKERS_UNAVAILABLE`, retryable) while status, downloads and billing keep working; `/v1/health` shows `intake` and the reason in `notice`; `resume-intake` lifts it.
+- **Intake can be paused without stopping the service.** An operator tool writes a server file; new renders get 503 `intake_paused` (`WORKERS_UNAVAILABLE`, retryable) while status, downloads and billing keep working; `/v1/health` shows `intake` and the reason in `notice`; `resume-intake` lifts it.
 - **Stripe subscription events in any order.** An older `customer.subscription.*` event no longer overwrites a newer state (the last applied event's `created` is kept).
 - **GPU out-of-memory is classified** from Blender's "out of GPU memory" wording too (`OUT_OF_MEMORY` / `JOB_TOO_LARGE`), so the agent gets the "reduce resolution or geometry" advice instead of a generic failure.
 - **The job journal no longer stores client IPs** (the database keeps them for 90 days, as published). The OAuth refresh error says that the access token expires after 30 days and that the OAuth flow should be run again. `mcp_rpc` events carry `request_id`.
-- **Docs and tooling.** `docs/env_vars.md` is a generated inventory of every `JR_*` setting (`tools/env_inventory.py`, checked by a test); `docs/61` states the internal SLO targets, the list of endpoints that need no key, and the per-client compatibility table. The `server` extra now requires `mcp>=2.0` (the remote server needs it).
+- **Docs and tooling.** `docs/env_vars.md` is a generated inventory of every `JR_*` setting (an operator tool, checked by a test); `docs/61` states the internal SLO targets, the list of endpoints that need no key, and the per-client compatibility table. The `server` extra now requires `mcp>=2.0` (the remote server needs it).
 - **/start and the result page.** /start shows the expected wait (queue) before you press render, has a "Preview again" button, sends `X-Client: web/start` (its renders are no longer counted as plain API use), tags its browser events with a per-browser id and records `render_started`, and lays out on phones. The signed progress page (`/w/…`) now ends with next steps (what to ask the agent for, a feedback link, /start) and the expiry time instead of only a download. Download events distinguish an inline view from a save.
 
 ## 0.4.61 (2026-10-12)
@@ -1836,7 +1841,7 @@ P0 of the refactoring requirements (docs/60): correctness of results, money, age
 - The BlendSwap comparison page is rebuilt on BlendSwap's own page as checked on 2026-10-11 (the price per GPU-hour and the Studio plan, rounding up and the two-credit minimum per job, L40S workers, 250 frames, 500 MB uploads, the bundled Blender versions, no free tier), with what ten previews and one finished scene cost here, and without the blocks it shared with other guides. It also says what we do not claim: no speed comparison between GPUs.
 - The number of GPUs available right now, counted the same way as /v1/health, appears on the comparison page and the pricing page and updates itself when GPUs are added; a GPU on standby, shared with other work, is counted separately.
 - Jobs charged from prepaid credit may render up to 4K (3840x2160); jobs covered by free time stay at 1080p. One job may use at most 10 GPU-hours, checked on the estimate before anything is held.
-- tools/indexnow_daily.py sends IndexNow only the URLs whose sitemap date is today, once a day, instead of on every deploy.
+- An operator tool sends IndexNow only the URLs whose sitemap date is today, once a day, instead of on every deploy.
 
 ## 0.4.44 (2026-10-12)
 
@@ -1974,7 +1979,7 @@ P0 of the refactoring requirements (docs/60): correctness of results, money, age
 - `billing()` (remote and stdio) returns the welcome balance and expiry and says when it is running out; `402 payment_required` and estimates carry the welcome balance; the stdio package's instructions, the Blender add-on 0.1.3 and the Maya / Houdini / Cinema 4D tools describe the welcome credit.
 - Service: a second isolation layer added to the render sandbox.
 - Service: when Blender 5.0's importer fails on an uploaded 3D file and the job did not ask for a Blender version, the same chunk is retried once with Blender 5.2 (`params.blender_auto` says so); if 5.2 fails too, the failure says to re-export the file. Importer crashes are reported as `IMPORTER_ERROR` instead of a script error.
-- Service: a refund made on Stripe (`charge.refunded`) takes the refunded amount back out of the key's credit once, matched to the payment by its PaymentIntent; credit already spent on renders cannot be taken back and is reported to the operator. `tools/stripe_check.py --sync-events` adds the refund event to an existing webhook.
+- Service: a refund made on Stripe (`charge.refunded`) takes the refunded amount back out of the key's credit once, matched to the payment by its PaymentIntent; credit already spent on renders cannot be taken back and is reported to the operator. an operator tool adds the refund event to an existing webhook.
 - Service: `billing()` on the remote MCP checks the key's open checkouts with Stripe and credits paid ones, so a payment counts even when the webhook is late; job results carry `cost.free_gpu_seconds` (the part covered by the free daily time); the payment page tells chat users (Claude, ChatGPT) to go back to their agent; the operator gets a Slack line per credited payment and a billing line in the daily report.
 - Blender add-on 0.1.2 (`/extensions/index.json`): when a render goes past today's free GPU time without enough credit, the panel says how much credit it needs and shows an **Open top-up page** button (Stripe Checkout in the browser); after paying, press the same button again. The add-on's own version string (User-Agent) now matches the manifest.
 
@@ -2019,12 +2024,12 @@ P0 of the refactoring requirements (docs/60): correctness of results, money, age
 - The product description gained one sentence about the critic (README, site, llms.txt, /facts).
 - GPU lanes for many workers: a worker can declare a server setting or a server setting prefix>`. Previews and scene reads go to the preview lane and never wait behind long finals; finals are taken paid first, then free, then internal, with a per-key fair share (a server setting, default 3); a reserved worker only serves its key. No lane starves: final workers pick up previews that waited a server setting (2 s) and preview workers take finals when no final worker is online. Workers without lanes behave exactly as before. `/v1/health` reports `lanes` (workers, busy, queued chunks, oldest wait).
 - Final renders are split across the online final workers (a server setting keeps chunks long enough that Blender's start-up cost does not dominate; a server setting stays the upper bound). Estimates count the workers of the job's lane, and a preview's queue wait no longer includes queued finals.
-- Workers on other GPU hosts can connect through the public URL: a chunk's frames can be sent ahead in parts (`POST /v1/worker/chunks/{id}/frames`) to stay under the 100 MB request cap; `deploy/worker-host/` sets up one worker per GPU (Blender 5.0/5.2 images from the Dockerfile, HDRIs, env per GPU, start/stop/watchdog).
+- Workers on other GPU hosts can connect through the public URL: a chunk's frames can be sent ahead in parts (`POST /v1/worker/chunks/{id}/frames`) to stay under the 100 MB request cap; the deploy kit sets up one worker per GPU (Blender 5.0/5.2 images from the Dockerfile, HDRIs, env per GPU, start/stop/watchdog).
 - Batch API: `POST /v1/batches` takes up to 100 items (`scene_url` or `scene_id`, an outcome such as `turntable` or job params, optional `notify_url`) and returns a `batch_id` at once; items are fetched and submitted in the background with per-item errors and an Idempotency-Key; `GET /v1/batches/{id}` shows each item's job status.
 - Scorecard and the morning report: preview queue wait and round trip p50/p95, Blender start-up p50 (from per-stage timings the workers now report), final start wait, chunks per job, which lane served each chunk.
-- Receptionist hardening after the 10/7 stall (a synchronous URL fetch ran on the event loop and the service waited 120 s on itself): URL fetches (`scene_url`, `asset_urls`) now run in their own small thread pool with per-key and global concurrency caps (`429 fetch_busy`; a server setting 8, a server setting 2) and a total-time deadline per download (a server setting, 300 s); job submission and USDC top-ups run off the loop too; the shared thread limiter is raised (a server setting, 120) and one key holds at most a server setting (4) in-call waits at a time; an event-loop watchdog logs `event loop stalled for N s`, records `loop_stall` and reports `loop` in `/v1/health` (tools/watch.py alerts on it). A test forbids blocking network calls inside async routes.
+- Receptionist hardening after the 10/7 stall (a synchronous URL fetch ran on the event loop and the service waited 120 s on itself): URL fetches (`scene_url`, `asset_urls`) now run in their own small thread pool with per-key and global concurrency caps (`429 fetch_busy`; a server setting 8, a server setting 2) and a total-time deadline per download (a server setting, 300 s); job submission and USDC top-ups run off the loop too; the shared thread limiter is raised (a server setting, 120) and one key holds at most a server setting (4) in-call waits at a time; an event-loop watchdog logs `event loop stalled for N s`, records `loop_stall` and reports `loop` in `/v1/health` (an operator tool alerts on it). A test forbids blocking network calls inside async routes.
 - The same class, second instance (found 10/8): when the last chunk of a final arrived, the video assembly (ffmpeg for MP4 / WebM / ProRes) and the preview contact sheet ran on the event loop inside the worker's completion call, so a long 1080p final could freeze the receptionist for tens of seconds. Both now run in a thread, as do the GLB-optimization check and its before/after image. The test's forbidden list now also covers the assembly helpers, PIL, subprocess and shutil, and a new test checks `/v1/health` stays fast while a video is assembled.
-- Operator checks follow "never exercise a new path for the first time on production": `tools/guarded_probe.py --local` starts a throwaway receptionist (temporary data, Slack and Stripe off) with `tools/fake_worker.py` (no GPU; returns test images through the real worker API) and runs the check; the same check (same command and script contents) may then run on production for 14 days, watched — `/v1/health` is polled every second and the check is stopped when it turns slow or the event loop stalls. Checks that cannot run locally need `--first-on-prod "<reason>"`. The morning smoke (`tools/aio_daily.py`) sends the sample as a file even with a throwaway `--base`, and revokes the key it created when run through the guard. A check the guard stopped on production is refused there until it passes locally again (no second stop). The test suite now runs every event loop in asyncio debug mode and fails any test that blocks a loop for 0.5 s or more, and the static check also covers the calls flake8-async looks for (urllib, httpx, socket, os.system). Runbook: docs/35 §7; competitor and industry survey: docs/37.
+- Operator checks follow "never exercise a new path for the first time on production": an operator tool starts a throwaway receptionist (temporary data, Slack and Stripe off) with an operator tool (no GPU; returns test images through the real worker API) and runs the check; the same check (same command and script contents) may then run on production for 14 days, watched — `/v1/health` is polled every second and the check is stopped when it turns slow or the event loop stalls. Checks that cannot run locally need `--first-on-prod "<reason>"`. The morning smoke (an operator tool) sends the sample as a file even with a throwaway `--base`, and revokes the key it created when run through the guard. A check the guard stopped on production is refused there until it passes locally again (no second stop). The test suite now runs every event loop in asyncio debug mode and fails any test that blocks a loop for 0.5 s or more, and the static check also covers the calls flake8-async looks for (urllib, httpx, socket, os.system). Runbook: docs/35 §7; competitor and industry survey: docs/37.
 
 ## 0.4.20 (2026-10-07)
 

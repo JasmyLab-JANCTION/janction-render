@@ -15,9 +15,16 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v7
-      - name: Install mcp-publisher
+      # 11/30: latest をそのまま展開しない（この job は id-token: write を持つ）。版と sha256 を固定し、合わなければ止める。
+      # 上げるとき: 新しい版の Release の mcp-publisher_linux_amd64.tar.gz の sha256（registry_<版>_checksums.txt）を写す
+      - name: Install mcp-publisher (pinned version, checksum verified)
+        env:
+          MCP_PUBLISHER_VERSION: "1.8.21"
+          MCP_PUBLISHER_SHA256: "ca2e5b24e8fc2718be4bb58ab086b39b7d60c79840c24b2057bc3f36d6ab2a59"
         run: |
-          curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_$(uname -s | tr '[:upper:]' '[:lower:]')_$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/').tar.gz" | tar xz mcp-publisher
+          curl -fsSL -o mcp-publisher.tar.gz "https://github.com/modelcontextprotocol/registry/releases/download/v${MCP_PUBLISHER_VERSION}/mcp-publisher_linux_amd64.tar.gz"
+          echo "${MCP_PUBLISHER_SHA256}  mcp-publisher.tar.gz" | sha256sum -c -
+          tar xzf mcp-publisher.tar.gz mcp-publisher
           ./mcp-publisher --version
       # 11/19: 登録簿の版は PyPI のパッケージの版。publish.yml が「クライアントに変化なし」で上げなかったタグでは登録簿も更新しない
       - uses: actions/setup-python@v7

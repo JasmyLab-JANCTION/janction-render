@@ -75,6 +75,40 @@ class JRError(Exception):
         return self.message or self.code
 
 
+def _origin(url: str) -> Tuple[str, str, Optional[int]]:
+    """(scheme, host, port) of a URL, with the default port filled in."""
+    try:
+        p = urllib.parse.urlsplit(str(url or ""))
+        scheme = p.scheme.lower()
+        return scheme, (p.hostname or "").lower(), p.port or {"http": 80, "https": 443}.get(scheme)
+    except ValueError:
+        return "", "", None
+
+
+class _KeyStaysHome(urllib.request.HTTPRedirectHandler):
+    """urllib copies every header to the request it makes for a redirect. The API key must not
+    follow a redirect to another origin (scheme, host or port), so it is dropped there (2026-11-30)."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):  # type: ignore[no-untyped-def]
+        new = urllib.request.HTTPRedirectHandler.redirect_request(self, req, fp, code, msg, headers, newurl)
+        if new is not None and _origin(newurl) != _origin(req.full_url):
+            for store in (new.headers, new.unredirected_hdrs):
+                for name in [n for n in store if n.lower() == "x-api-key"]:
+                    del store[name]
+        return new
+
+
+_OPENER = None
+
+
+def _urlopen(req: Any, timeout: Optional[float] = None) -> Any:
+    """urllib's urlopen with the redirect rule above."""
+    global _OPENER
+    if _OPENER is None:
+        _OPENER = urllib.request.build_opener(_KeyStaysHome())
+    return _OPENER.open(req, timeout=timeout)
+
+
 class Connection:
     """Server URL, API key and the urlopen used for requests (replaceable for tests)."""
 
@@ -82,7 +116,7 @@ class Connection:
                  client: str = "jr_submit", timeout: float = 60.0, config_path: Optional[str] = None) -> None:
         self.server = (server or DEFAULT_SERVER).rstrip("/")
         self.api_key = api_key or ""
-        self.urlopen = urlopen or urllib.request.urlopen
+        self.urlopen = urlopen or _urlopen
         self.client = client
         self.timeout = timeout
         # set when the key came from a config file; a 401 then renews the key once
@@ -231,12 +265,20 @@ def write_config(path: str, data: Dict[str, Any]) -> None:
     folder = os.path.dirname(path)
     if folder and not os.path.isdir(folder):
         os.makedirs(folder, exist_ok=True)
-    with open(path, "w", encoding="utf-8") as fh:
-        json.dump(data, fh, indent=1)
+    # The file holds the API key: create it owner-only (0600) under a temporary name and move it into
+    # place, so it is never readable by other users, not even while it is written (2026-11-30).
+    tmp = "%s.%s.tmp" % (path, uuid.uuid4().hex[:12])
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o600)
     try:
-        os.chmod(path, 0o600)
-    except OSError:
-        pass
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(json.dumps(data, indent=1).encode("utf-8"))
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
 
 
 def create_key(server: str = DEFAULT_SERVER, label: str = "jr_submit",

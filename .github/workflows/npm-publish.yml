@@ -32,7 +32,12 @@ jobs:
           ver="$(node -p "require('./package.json').version")"
           [ "$tag" = "$ver" ] || { echo "tag $tag != package.json $ver"; exit 1; }
       # Trusted Publishing（OIDC）は npm 11.5.1 以降。token は使わない（npm 側に JasmyLab-JANCTION/janction-render / npm-publish.yml を登録済み、10/12）
-      - run: npm install -g npm@latest && npm --version
+      # 11/30: npm@latest を入れない（この job は id-token: write を持つ）。Node に付いてくる npm で足りればそのまま、足りないときだけ決めた版
+      - name: npm new enough for Trusted Publishing
+        run: |
+          need=11.5.1
+          if [ "$(printf '%s\n%s\n' "$need" "$(npm --version)" | sort -V | head -n1)" != "$need" ]; then npm install -g npm@11.21.2; fi
+          npm --version
       - run: npm ci --omit=dev
       - run: npm test
       - run: npm publish --provenance --access public
