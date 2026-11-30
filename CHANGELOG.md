@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.347 - 2026-11-30
+
+- CLI: `--asset` also takes `polyhaven:<id>` (a CC0 model, texture or HDRI from Poly Haven) and https links. The service fetches them, so `janction-render preview scene.py --asset polyhaven:jacaranda_tree` renders a script that uses `jr_assets.import_model('jacaranda_tree')`. Before, the CLI refused such a value as a local file without an extension.
+- CLI: when a script is refused because the assets it reads with `jr_assets` were not sent, the CLI prints the `--asset` options to add.
+
 ## 0.4.346 - 2026-11-30
 
 - Key handling: the Python client, CLI and local MCP no longer send the API key to a plain `http://` server other than this machine (127.0.0.1 / localhost). For a server on a private network you trust, set `JANCTION_RENDER_ALLOW_HTTP=1`. The public service is https and is not affected.

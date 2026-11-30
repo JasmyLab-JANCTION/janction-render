@@ -131,19 +131,43 @@ def _roots_kw(args: argparse.Namespace) -> dict[str, Any]:
     11/16: --asset（スクリプトが読む素材。スキャンの .spz・.ply も）を書いたときは assets も渡す。"""
     roots = getattr(args, "asset_root", None)
     out: dict[str, Any] = {"asset_roots": list(roots)} if roots else {}
-    assets = getattr(args, "asset", None)
+    assets = [a for a in (getattr(args, "asset", None) or []) if not _is_remote_asset(a)]
     if assets:
-        out["assets"] = list(assets)
+        out["assets"] = assets
     return out
+
+
+def _is_remote_asset(a: Any) -> bool:
+    """受付が取りに行く素材（Poly Haven の id か https のリンク）。手元のファイルではないので upload には渡さない。"""
+    s = str(a).strip().lower()
+    return s.startswith(("polyhaven:", "https://"))
+
+
+def _fetch_remote_assets(c: Client, args: argparse.Namespace, scene_id: str) -> None:
+    """11/30: --asset に書いた polyhaven:<id> と https のリンクを受付に取らせてシーンに足す（手元の MCP の assets と同じ）。
+    それまでは手元の型の検査が「拡張子の無いファイル」として断り、CLI から Poly Haven の素材を使う道が無かった。"""
+    remote = [str(a).strip() for a in (getattr(args, "asset", None) or []) if _is_remote_asset(a)]
+    if not remote:
+        return
+    up = c.fetch_asset_urls(scene_id, remote)
+    print(f"assets fetched by the service: {len(up.get('added') or [])} file(s) for {', '.join(remote)}", file=sys.stderr)
 
 
 def _asset_arg(s: argparse.ArgumentParser) -> None:
     s.add_argument("--asset", action="append", default=None, metavar="FILE",
                    help="a file the scene script reads (a model, texture, or a scan .spz/.ply for jr_assets.import_splat), "
-                        "sent with the scene; repeat for more files. Files must be in the script's folder or below")
+                        "sent with the scene; repeat for more files. Files must be in the script's folder or below. "
+                        "Also polyhaven:<id> (a CC0 model, texture or HDRI from Poly Haven) or an https link: the service "
+                        "fetches those, nothing is read from this computer")
 
 
 def _scene(c: Client, args: argparse.Namespace) -> str:
+    sid = _scene_upload(c, args)
+    _fetch_remote_assets(c, args, sid)
+    return sid
+
+
+def _scene_upload(c: Client, args: argparse.Namespace) -> str:
     if getattr(args, "scene_id", None):
         return args.scene_id
     if not args.scene:
@@ -1612,6 +1636,11 @@ def main(argv: list[str] | None = None) -> int:
             print(_j(pay))
             return 3
         print(f"error: {exc}", file=sys.stderr)
+        specs = [str(s) for s in ((exc.extra or {}).get("asset_urls") or []) if _is_remote_asset(s)]
+        if exc.error == "bad_asset" and specs:
+            # 11/30: 受付の文は asset_urls（MCP の引数）で直し方を言う。CLI では --asset に同じ物を書く
+            print("instead: run the same command with " + " ".join(f"--asset {s}" for s in specs)
+                  + " (the service fetches them; for your own files give their paths to --asset)", file=sys.stderr)
         if exc.error == "splat_too_large":
             # 11/16 点の数が上限を超えたスキャン。ファイルの大きさの話ではないので /upload は勧めない（同じく断られる）
             if (exc.extra or {}).get("reduce_points"):
