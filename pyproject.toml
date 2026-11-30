@@ -40,7 +40,7 @@ Pricing = "https://render.janction.jp/pricing"
 
 [project.optional-dependencies]
 mcp = ["mcp>=1.28.1"]
-# 11/9: Blender 4.x 以降�E .blend は既定で zstd 圧縮、Estandard が無ぁE�� blender-asset-tracer が読めず、素材を雁E��ずに送ってぁE��
+# 11/9: Blender 4.x 以降の .blend は既定で zstd 圧縮。zstandard が無いと blender-asset-tracer が読めず、素材を集めずに送っていた
 blend = ["blender-asset-tracer>=1.20", "zstandard>=0.22"]
 dev = ["pytest>=8"]
 
