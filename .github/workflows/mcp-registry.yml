@@ -10,6 +10,8 @@ on:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    # 12/2: 公開リポの環境 release（v*・npm-v*・n8n-v* のタグからだけ。人の承認は待たない）。id-token を持つ仕事を枝から動かさない
+    environment: release
     permissions:
       id-token: write
       contents: read

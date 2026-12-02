@@ -168,7 +168,8 @@ def _plan_keep() -> str:
 
 def _limits() -> str:
     return (f"LIMITS: {_free_offer(short=True)}; up to {MAX_FRAMES_PER_INSTRUCTION:,} frames per call (parts of {FREE_MAX_FRAMES}), "
-            f"{FREE_MAX_SIZE} free / {PAID_MAX_SIZE} prepaid; kept {RETENTION_HOURS} h ({PAID_RETENTION_DAYS} d if topped up{_plan_keep()}).")
+            f"{FREE_MAX_SIZE} free / {PAID_MAX_SIZE} prepaid; kept {RETENTION_HOURS} h ({PAID_RETENTION_DAYS} d if "
+            f"¥{_env_int_doc('JR_PAID_MIN_YEN', _TD.PAID_MIN_YEN)} paid{_plan_keep()}).")  # 12/2: 「if topped up」は 100 円でも 7 日と読めた。「if ¥500 paid」は元と同じ長さ（stdio は Storage の旗で上限 1800 ちょうど、test_storage_aio_1116）
 
 
 def _presets(flavor: str) -> str:
@@ -427,8 +428,8 @@ def param_docs(flavor: str, wait_cap_s: int = 50) -> dict[str, str]:
         "resume_cursor": "next_cursor from the previous call, to see more projects. Leave empty for the newest.",
         "scene_script": "The scene as bpy Python code (text). No file and no local Blender needed; the service runs it in Blender 5.0 (5.2 or 5.3 with blender='5.2' / '5.3')." + _script_notes(flavor),
         "scene_url": f"https link to a .blend, a .py script or a 3D file (.glb (recommended)/.gltf/.fbx/.usd/.obj/.stl/.ply/.abc; a Gaussian splat .spz or 3DGS .ply opens with Blender 5.3); the service fetches it (e.g. the sample {SAMPLE_URL}, or {upload}). A .gltf or .obj link also brings its .bin / .mtl / textures from the same folder; an /upload link carries one file, so a .gltf with separate files goes there as a .glb.",
-        "asset_urls": f"Extra files sent with the scene: https links (textures, glTF .bin; saved under the link's file name) or 'polyhaven:<id>' CC0 assets from asset_search ('polyhaven:<id>@2k' for 2k textures). A .blend finds them through relative paths (same folder); a script through os.environ['JR_ASSETS_DIR'] or the jr_assets helpers; {refused}.",
-        "assets": f"Extra files sent with the scene: local paths (textures, glTF .bin), https links, or 'polyhaven:<id>' CC0 assets from asset_search. A .blend finds them through relative paths (same folder); a script through os.environ['JR_ASSETS_DIR'] or the jr_assets helpers; {refused}.",
+        "asset_urls": f"Extra files sent with the scene: https links (textures, glTF .bin, a .zip of textures unpacked with its folders; saved under the link's file name) or 'polyhaven:<id>' CC0 assets from asset_search ('polyhaven:<id>@2k' for 2k textures). A .blend finds them through relative paths (same folder); a script through os.environ['JR_ASSETS_DIR'] or the jr_assets helpers; {refused}.",
+        "assets": f"Extra files sent with the scene: local paths (textures, glTF .bin, a .zip of textures unpacked with its folders), https links, or 'polyhaven:<id>' CC0 assets from asset_search. A .blend finds them through relative paths (same folder); a script through os.environ['JR_ASSETS_DIR'] or the jr_assets helpers; {refused}.",
         "blender": "Blender version: '' (default: a .blend opens with the version it was saved in, other scenes with 5.0) or '5.0' / '5.2' / '5.3' (also '4.5', '4.2', '3.6'; a script that stops on Blender 5 because of an older API is rendered again on those automatically) to choose.",
         "frames": f"Preview frames: '' = frame 1; '12' = one frame; '1,8,16,24' or '1-24' = up to {PREVIEW_FRAMES_MAX} frames tiled in one labeled image (to judge camera motion and animation; same GPU time as one 720p frame).",
         "camera": "Name of the camera object to render from (default: the scene's active camera, or an automatic camera if there is none). Ignored with orbit=True; not combinable with cameras.",

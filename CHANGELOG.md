@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.348 - 2026-12-02
+
+- MCP tool descriptions: `asset_urls` / `assets` mention a .zip of textures (unpacked with its folders); the retention line says 7 days once a key has paid ¥500.
+
 ## 0.4.347 - 2026-11-30
 
 - CLI: `--asset` also takes `polyhaven:<id>` (a CC0 model, texture or HDRI from Poly Haven) and https links. The service fetches them, so `janction-render preview scene.py --asset polyhaven:jacaranda_tree` renders a script that uses `jr_assets.import_model('jacaranda_tree')`. Before, the CLI refused such a value as a local file without an extension.
