@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.349 - 2026-12-04
+
+- glTF material variants (KHR_materials_variants): `gltf_variant=<name>` on `render_preview`, `render_final` and `render_estimate` (local MCP) and `--gltf-variant` on `preview` and `render` (CLI) render one colourway of a .glb / .gltf instead of its default materials. In `render_preview`, each `variations[]` entry may set its own `gltf_variant`, so the colourways come back side by side in one sheet. The upload and `scene_info` list the names as `gltf_variants`; an unknown name is refused before anything is rendered.
+
 ## 0.4.348 - 2026-12-02
 
 - MCP tool descriptions: `asset_urls` / `assets` mention a .zip of textures (unpacked with its folders); the retention line says 7 days once a key has paid ¥500.

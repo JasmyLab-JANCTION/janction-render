@@ -402,6 +402,10 @@ def _scene_args(s: argparse.ArgumentParser, final: bool) -> None:
                    help="with --lock-base: refuse the render (nothing charged) if these differ from that render's scene: "
                         "comma list of " + ", ".join(LOCK_CHOICES))
     s.add_argument("--lock-base", default=None, metavar="JOB_ID", help="with --lock: the earlier render the user approved")
+    # 12/4 受付の旗 JR_GLTF_VARIANTS（MCP の gltf_variant と同じ）。付けたときだけ送る
+    s.add_argument("--gltf-variant", default=None, metavar="NAME",
+                   help="a .glb / .gltf with material variants (KHR_materials_variants): render this colourway; the upload "
+                        "lists the names as gltf_variants")
     if not final:
         return
     s.add_argument("--colors", type=_colors_json, default=None, metavar="JSON",
@@ -427,6 +431,8 @@ def _scene_options(args: argparse.Namespace) -> dict[str, Any]:
         out.update(lock=lock, lock_base=base)
     if getattr(args, "colors", None):
         out["colors"] = args.colors
+    if getattr(args, "gltf_variant", None):
+        out["gltf_variant"] = args.gltf_variant
     allow = getattr(args, "compare_allow", None)
     if allow and not getattr(args, "compare_to", None):
         raise SystemExit("--compare-allow goes with --compare-to (the earlier final to compare with)")

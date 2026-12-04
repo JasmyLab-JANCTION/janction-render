@@ -752,6 +752,7 @@ def render_preview(
     camera_angle: Annotated[float, D("camera_angle", 0.0)] = 0.0,
     changed_since: Annotated[str, D("changed_since", "")] = "",
     auto_fix: Annotated[int, D("auto_fix", 0)] = 0,
+    gltf_variant: Annotated[str, D("gltf_variant", "")] = "",
 ) -> list[Any]:
     """Render a fast, cheap preview of a Blender scene on a JANCTION GPU and show the image. (full description on the tool)."""
     c = _client()
@@ -762,7 +763,7 @@ def render_preview(
         if (preset == "animation" or draft_video) and frame_list is None:
             _ensure_scene_info(c, sid)       # 11/12 draft_video もシーンのコマ範囲が要る
         params = dict(frames=frame_list, camera=camera or None, cameras=(list(cameras) if cameras else None),
-                      variations=(list(variations) if variations else None),
+                      variations=(list(mcp_common.strip_gltf_variants(variations)) if variations else None),
                       width=width, height=height, samples=samples, transparent=(True if transparent else None),
                       **_job_params(environment, environment_strength, environment_visible, blender, orbit, orbit_frames,
                                     orbit_elevation, orbit_target, orbit_distance, engine=engine),
@@ -776,7 +777,8 @@ def render_preview(
                                                  draft_video=(True if draft_video else None),     # 11/12 旗 JR_DRAFT_VIDEO（False なら送らない）
                                                  camera_move=camera_move or None,                 # 11/12 旗 JR_CAMERA_MOVE（空なら送らない）
                                                  camera_angle=(float(camera_angle) if camera_move and camera_angle else None),
-                                                 changed_since=changed_since or None))  # 11/17 旗 JR_REGION_AUTO
+                                                 changed_since=changed_since or None,   # 11/17 旗 JR_REGION_AUTO
+                                                 gltf_variant=gltf_variant or None))    # 12/4 旗 JR_GLTF_VARIANTS
         j = c.submit(sid, kind="preview", **_with_preset(params, preset, "preview"))
         _log(f"preview job {j['job_id']} submitted frames={frame_list}")
         j = _wait_unless_gated(c, j, PREVIEW_WAIT_S)
@@ -913,7 +915,8 @@ def render_estimate(scene_id: Annotated[str, D("scene_id", "")] = "",
                     settings: Annotated[str, D("settings", "")] = "",
                     test: Annotated[str, D("test", "")] = "",
                     test_frames: Annotated[int, D("test_frames", 0)] = 0,
-                    priority: Annotated[bool, D("priority", False)] = False) -> str:
+                    priority: Annotated[bool, D("priority", False)] = False,
+                    gltf_variant: Annotated[str, D("gltf_variant", "")] = "") -> str:
     """Estimate how long a render will take BEFORE starting it (no GPU time used): GPU seconds, queue wait,
     wall-clock time as a human-readable string ('about 3 minutes'), and whether it fits the free time left and
     the size limits. kind is 'final' (frame_start..frame_end at width x height, samples) or 'preview' (frames
@@ -930,6 +933,7 @@ def render_estimate(scene_id: Annotated[str, D("scene_id", "")] = "",
             params.update(mcp_common.auto_samples_body(auto_samples, probe_frame))     # 11/5 旗 JR_AUTO_SAMPLES
             params.update(mcp_common.final_test_body(test, test_frames))           # 11/9 旗 JR_FINAL_TEST（空なら何も足さない）
             params.update(mcp_common.opt_in_values(priority=(True if priority else None)))     # 11/28 旗 JR_PRIORITY
+        params.update(mcp_common.opt_in_values(gltf_variant=gltf_variant or None))             # 12/4 旗 JR_GLTF_VARIANTS
         # 11/9 settings='scene'（旗 JR_SCENE_SETTINGS）: 既定値のままの欄を外す。シーンを読んでいなければ受付が断るので、読んでからもう一度
         params = mcp_common.with_scene_settings(params, mcp_common.scene_settings_mode(settings))
         if needs_info:
@@ -1031,6 +1035,7 @@ def render_final(
     camera_angle: Annotated[float, D("camera_angle", 0.0)] = 0.0,
     file_outputs: Annotated[bool, D("file_outputs", False)] = False,
     priority: Annotated[bool, D("priority", False)] = False,
+    gltf_variant: Annotated[str, D("gltf_variant", "")] = "",
 ) -> str:
     """Render the final frames (or a video) of a Blender scene on JANCTION GPUs. (full description on the tool)."""
     c = _client()
@@ -1044,7 +1049,7 @@ def render_final(
         # 11/12: preset と orbit_frames だけ（orbit=True なし）でも渡した回転の値を送る（mcp_common.job_params）
         extra.update({k: v for k, v in _job_params("", 1.0, True, "", orbit, orbit_frames, orbit_elevation, orbit_target,
                                                    orbit_distance).items() if k.startswith("orbit")})
-        if orbit:
+        if orbit or camera_move:     # 12/4: camera_move の仕上げも、コマの範囲を渡さなければ動きのコマ数（48）は受付が決める
             if frame_end <= frame_start:
                 frame_end = None  # type: ignore[assignment]  # 1 周ぶんは受付が決める
         if cameras:
@@ -1070,7 +1075,8 @@ def render_final(
                                               camera_move=camera_move or None,                    # 11/12 旗 JR_CAMERA_MOVE（空なら送らない）
                                               camera_angle=(float(camera_angle) if camera_move and camera_angle else None),
                                               file_outputs=(True if file_outputs else None),     # 11/12 旗 JR_FILE_OUTPUTS
-                                              priority=(True if priority else None)))            # 11/28 旗 JR_PRIORITY（優先レーン）
+                                              priority=(True if priority else None),             # 11/28 旗 JR_PRIORITY（優先レーン）
+                                              gltf_variant=gltf_variant or None))                # 12/4 旗 JR_GLTF_VARIANTS
         params = dict(frame_start=frame_start, frame_end=frame_end,
                       width=width, height=height, samples=samples, fps=fps, output=output,
                       camera=camera or None, transparent=(True if transparent else None), notify_url=notify_url or None,

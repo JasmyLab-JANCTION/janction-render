@@ -224,7 +224,7 @@ def estimate_body(kind: str, scene_id: str, frames: str, frame_start: int, frame
     if kind == "preview":
         body["frames"] = parse_frames(frames) if (frames or not preset) else None
         if variations:
-            body["variations"] = list(variations)     # 見比べ（11/5）: GPU 秒は全部の通りの合計
+            body["variations"] = list(strip_gltf_variants(variations))     # 見比べ（11/5）: GPU 秒は全部の通りの合計
             if (width, height) == (1920, 1080):
                 # 11/6: 見積もりの既定（仕上げの 1920x1080）のままなら、render_preview の既定（1280x720 のシート）で見積もる。
                 # チャージ済みの鍵はシートを 1 通り 1280x720 まで大きくできるので、1920x1080 のままだと既定の試し描きより高く出る
@@ -717,6 +717,15 @@ class Variant(_TypedDict, total=False):
     environment_strength: float
     camera: str
     colors: dict[str, Any]
+    gltf_variant: str     # 12/4 旗 JR_GLTF_VARIANTS。旗が OFF なら道具の一覧から外し（apply_opt_in_schema）、渡されても捨てる
+
+
+GLTF_VARIANT_FLAG = "JR_GLTF_VARIANTS"
+def strip_gltf_variants(variations: Any) -> Any:
+    """旗 JR_GLTF_VARIANTS が OFF なら、見比べの通りの gltf_variant を捨てる（main と同じ本文に。ON ならそのまま）。"""
+    if flag_on(GLTF_VARIANT_FLAG) or not isinstance(variations, (list, tuple)):
+        return variations
+    return [({k: x for k, x in v.items() if k != "gltf_variant"} if isinstance(v, dict) else v) for v in variations]
 
 
 def variations_enabled() -> bool:
@@ -838,6 +847,11 @@ OPT_IN: tuple[tuple[str, str, str, str], ...] = (
     ("JR_VARIATIONS", "render_preview", "variations", VARIATIONS_DOC),
     ("JR_VARIATIONS", "render_estimate", "variations", ""),
     ("JR_VARIATIONS", "render_final", "colors", COLORS_DOC),
+    # 12/4 glTF の色違い（受付の旗 JR_GLTF_VARIANTS、server/gltf_variants.py）。見比べの通りの gltf_variant は Variant の欄
+    # 道具の説明には足さない（引数の説明だけ。11/12 からの旗と同じ・審査中の道具の説明を変えない）
+    (GLTF_VARIANT_FLAG, "render_preview", "gltf_variant", ""),
+    (GLTF_VARIANT_FLAG, "render_final", "gltf_variant", ""),
+    (GLTF_VARIANT_FLAG, "render_estimate", "gltf_variant", ""),
     ("JR_COMPARE_VIDEO", "render_final", "compare_to",
      " compare_to=<job_id of an earlier final of this key>: when this render finishes, also returns compare.mp4 (before / after "
      "side by side), compare.gif and compare.json (most changed frames)."),
@@ -922,6 +936,10 @@ OPT_IN_PARAM_DOCS: dict[str, str] = {
                    "parallel and tiled in one sheet labelled A, B, ... Leave empty for a normal preview."),
     "colors": ("Object name -> colour ('#cc2233' or [r, g, b, a] 0-1) for its material's Principled Base Color, e.g. a variant's "
                "render_final args."),
+    "gltf_variant": ("Name of a material variant in a .glb / .gltf (KHR_materials_variants; the upload and scene_info list them "
+                     "as gltf_variants): renders that colourway instead of the default materials. In render_preview each "
+                     "variations[] entry may set its own gltf_variant to compare colourways side by side in one sheet. Leave "
+                     "empty for the default."),
     "compare_to": "job_id of an earlier final of this key: when this render finishes, compare.mp4 shows before / after side by side.",
     "passes": ("Render passes for compositing (Cycles, final only): 'depth', 'mist', 'normal', 'diffuse', 'glossy', 'emission', "
                "'ao', 'shadow_catcher', 'crypto_object', 'crypto_material'; each frame becomes one multilayer EXR."),
@@ -1265,6 +1283,41 @@ def apply_opt_in_schema(server: Any) -> None:
         elif isinstance(props[param], dict) and not props[param].get("description") and OPT_IN_PARAM_DOCS.get(param):
             props[param]["description"] = OPT_IN_PARAM_DOCS[param]
     _add_color_slots_note(server)
+    _prune_variant_gltf(server)
+
+
+def _prune_variant_gltf(server: Any) -> None:
+    """12/4 見比べの通りの gltf_variant（Variant の欄）: 旗 JR_GLTF_VARIANTS が OFF なら道具の一覧から外す（形を main と同じに）。"""
+    if flag_on(GLTF_VARIANT_FLAG):
+        return
+    for tool_name in ("render_preview", "render_estimate"):
+        try:
+            tool = server._tool_manager.get_tool(tool_name)   # noqa: SLF001
+        except Exception:  # noqa: BLE001
+            tool = None
+        if tool is None:
+            continue
+        _drop_prop(tool.parameters, "gltf_variant", in_defs_named="Variant")
+
+
+def _drop_prop(schema: Any, name: str, in_defs_named: str) -> None:
+    """schema の $defs / definitions の in_defs_named と、variations の items の中に直に書かれた形から name を外す。"""
+    if not isinstance(schema, dict):
+        return
+    for defs_key in ("$defs", "definitions"):
+        d = (schema.get(defs_key) or {}).get(in_defs_named)
+        if isinstance(d, dict):
+            (d.get("properties") or {}).pop(name, None)
+    var = (schema.get("properties") or {}).get("variations")
+    stack = [var]
+    while stack:
+        node = stack.pop()
+        if isinstance(node, dict):
+            if isinstance(node.get("properties"), dict) and "label" in node["properties"]:
+                node["properties"].pop(name, None)
+            stack.extend(v for k, v in node.items() if k in ("items", "anyOf", "oneOf", "allOf"))
+        elif isinstance(node, list):
+            stack.extend(node)
 
 
 # 11/25 材質ごとの色（受付の旗 JR_COLOR_SLOTS）: 引数は増えず colors の値の形が増えるだけなので OPT_IN に載らない。旗を開けても
