@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.350 - 2026-12-04
+
+- Packaging: 0.4.349 did not reach PyPI (its pyproject.toml was not valid UTF-8). 0.4.350 is the same client, with the glTF material variants below.
+
 ## 0.4.349 - 2026-12-04
 
 - glTF material variants (KHR_materials_variants): `gltf_variant=<name>` on `render_preview`, `render_final` and `render_estimate` (local MCP) and `--gltf-variant` on `preview` and `render` (CLI) render one colourway of a .glb / .gltf instead of its default materials. In `render_preview`, each `variations[]` entry may set its own `gltf_variant`, so the colourways come back side by side in one sheet. The upload and `scene_info` list the names as `gltf_variants`; an unknown name is refused before anything is rendered.
