@@ -595,6 +595,24 @@ def _test_body(test: str, args: argparse.Namespace) -> dict[str, Any]:
     return out
 
 
+def _ask_yes(prompt: str) -> bool | None:
+    """端末で y/N を聞く。聞けないときは None（呼び手が「--yes で」と言って描かずに終わる）。
+    12/6 本番の試験: Windows で標準入力が NUL のとき isatty() は True なのに、読むと EOF で input() が落ちていた。
+    問いは標準エラーへ（標準出力は JSON だけに保つ）。"""
+    if not sys.stdin.isatty():
+        return None
+    sys.stderr.write(prompt)
+    sys.stderr.flush()
+    try:
+        answer = sys.stdin.readline()
+    except (EOFError, OSError):
+        answer = ""
+    if not answer:                     # EOF: 端末のふりをした空の入力
+        sys.stderr.write("\n")
+        return None
+    return answer.strip().lower() in ("y", "yes")
+
+
 def _say_test(ft: dict[str, Any]) -> None:
     """試しの結果を標準エラーに: 測った 1 コマの秒・検品・全体の値段（受付の final_test）。"""
     t = ft.get("timing") or {}
@@ -662,11 +680,12 @@ def _test_then_full(c: Client, sid: str, args: argparse.Namespace, params: dict[
         print(_j(summary))
         return 1
     if not args.yes:
-        if not sys.stdin.isatty():
+        ok = _ask_yes("render the full range now? [y/N] ")
+        if ok is None:
             print("the full range was not started; run again with --yes to render it after the test", file=sys.stderr)
             print(_j(summary))
             return 2
-        if input("render the full range now? [y/N] ").strip().lower() not in ("y", "yes"):
+        if not ok:
             print("the full range was not started", file=sys.stderr)
             print(_j(summary))
             return 1
@@ -934,11 +953,12 @@ def cmd_retry(c: Client, args: argparse.Namespace) -> int:
         print(_j(plan))
         return 5
     if not args.yes:
-        if not sys.stdin.isatty():
+        ok = _ask_yes("render the missing frames now? [y/N] ")
+        if ok is None:
             print("nothing was started; run again with --yes to render the missing frames", file=sys.stderr)
             print(_j(plan))
             return 2
-        if input("render the missing frames now? [y/N] ").strip().lower() not in ("y", "yes"):
+        if not ok:
             print("nothing was started", file=sys.stderr)
             return 1
     j = c.retry(args.job, confirm=True, max_yen=args.max_yen, idempotency_key=args.idempotency_key)

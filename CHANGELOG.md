@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.355 - 2026-12-06
+
+- The CLI's yes/no question (`render --test` without `--yes`, and the retry of missing frames) no longer crashes on Windows when the input is empty but looks like a terminal (for example when another program runs the CLI). It now ends without rendering and says to add `--yes`; the question goes to stderr so stdout stays JSON.
+- A scene script that adds its own cube at the origin (for example a 1.5 m spinning cube) was taken for Blender's startup cube: the preview check said the startup cube was left, and importing a model removed the script's cube. Only the 2 m startup cube with no animation is treated that way now.
+- In the workbench, a finished video now shows a "♪ Sound" tag when the scene's sound was mixed into it, or "No sound" when mixing failed (the video autoplays muted, so it looked silent either way).
+
 ## 0.4.354 - 2026-12-05
 
 - In ChatGPT, the preview panel's next-step buttons now send through ChatGPT's follow-up message API (`window.openai.sendFollowUpMessage`) when it is available. Other MCP Apps hosts keep `ui/message`.
