@@ -50,8 +50,16 @@ Docs for agents: https://render.janction.jp/llms.txt
 """
 
 
+def _utf8_out() -> bool:
+    enc = (getattr(sys.stdout, "encoding", None) or "").lower().replace("-", "").replace("_", "")
+    return enc in ("utf8", "utf8sig")
+
+
 def _j(obj: Any) -> str:
-    return json.dumps(obj, ensure_ascii=False, indent=2)
+    # 12/6（MCP・CLI・ブラウザの確かめ）: Windows で AI やスクリプトがパイプで受けると標準出力は cp932 になり、UTF-8 で読む AI には
+    # 日本語のパスや summary_ja が化けた。出力先が UTF-8 でないときだけ、JSON の ASCII 以外を \u で書く（どの読み手でも同じ文字に戻る）。
+    # 端末（Windows の端末も UTF-8）と UTF-8 のパイプは今までどおり読める字で出す
+    return json.dumps(obj, ensure_ascii=not _utf8_out(), indent=2)
 
 
 def _failed(j: dict[str, Any], keys: tuple[str, ...] = ("job_id", "status", "error", "log_tail")) -> str:
@@ -1336,6 +1344,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--key", default=None, help="API key (default: JANCTION_RENDER_API_KEY, the key saved by `login`, or an "
                                                "auto-issued free key; a key typed here stays in the shell history)")
     p.add_argument("--json", action="store_true", help="machine-readable output for commands that print text (jobs, doctor)")
+    from . import __version__     # 12/6: --version が無く、引数の誤りで終わっていた（版は doctor にだけ出ていた）
+    p.add_argument("--version", action="version", version=f"janction-render {__version__}")
     sub = p.add_subparsers(dest="cmd")   # 名前なしは始め方を出す（10/10。エラーで終わらせない）
 
     s = sub.add_parser("try", help="render a sample scene in seconds to see it work (free)")

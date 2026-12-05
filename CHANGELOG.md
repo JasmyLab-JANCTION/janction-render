@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.356 - 2026-12-06
+
+- When an AI agent or a script reads the CLI's JSON through a pipe on Windows, Japanese text such as file paths and `summary_ja` no longer comes out garbled: when stdout is not UTF-8, the JSON writes non-ASCII characters as `\u` escapes. Terminals and UTF-8 pipes are unchanged.
+- `janction-render --version` prints the version.
+- A final that reused the frames of an earlier render with the same settings said its colour management was not recorded because the worker does not report it yet. It now says every frame was reused and the earlier render's colour settings apply.
+- Studio: the final's confirm dialog showed "kept 24 hours" for every key. It now shows how long this key keeps works after last use (for example 7 days).
+
 ## 0.4.355 - 2026-12-06
 
 - The CLI's yes/no question (`render --test` without `--yes`, and the retry of missing frames) no longer crashes on Windows when the input is empty but looks like a terminal (for example when another program runs the CLI). It now ends without rendering and says to add `--yes`; the question goes to stderr so stdout stays JSON.
