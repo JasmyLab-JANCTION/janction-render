@@ -5,7 +5,7 @@ license: MIT
 metadata:
   author: JasmyLab Inc. (https://render.janction.jp)
   version: "0.1.0"
-  related-skills: blender-scene-preflight, blender-render-settings, blender-color-management, blender-lighting-recipes, blender-product-shots, blender-turntable, blender-clay-wireframe, blender-animation-delivery, blender-reference-match
+  related-skills: blender-scene-preflight, blender-render-settings, blender-color-management, blender-lighting-recipes, blender-product-shots, blender-turntable, blender-clay-wireframe, blender-animation-delivery, blender-reference-match, blender-ai-video-guides, blender-beat-sync, blender-scan-to-video
 ---
 
 # Blender Render Director
@@ -49,6 +49,9 @@ Check:       edges clean on transparency, label readable, color matches the refe
 | A portfolio clay or wireframe pass | clay-wireframe |
 | An animation, a shot, a sequence | scene-preflight -> render-settings -> animation-delivery |
 | "Make it look like this picture" | reference-match -> lighting-recipes -> color-management |
+| Guides for an AI video model (first frame, depth video) | ai-video-guides -> animation-delivery |
+| A clip that moves to music, a beat-synced loop | beat-sync -> animation-delivery |
+| A phone scan (Gaussian splat .spz / .ply) to a video | scan-to-video -> animation-delivery |
 | It is too dark, noisy, washed out | render-settings and color-management (diagnose before changing) |
 
 ## Where to render

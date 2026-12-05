@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.351 - 2026-12-05
+
+- Three new free skills in `plugins/render-skills` (13 in all): `blender-ai-video-guides` (a camera move, its first and last frames and depth maps with one fixed range, to guide an AI video model), `blender-beat-sync` (find the beats of a song inside Blender, key motion to them, cut cameras on bars and render a video with the sound) and `blender-scan-to-video` (a phone scan, .spz or 3DGS .ply, to a short clip with `preset='scan'`, including a vertical cut and a transparent version).
+- After a 10-frame test (`test='contiguous'`), the full render now reuses every test frame of a scene without sound; for a scene with sound only the first frame is rendered again, to write the audio. The price in the test's reply already subtracts the reused frames. Before, the first chunk was rendered again and the reply priced the whole range.
+- When a script stops because the scan it loads with `jr_assets.import_splat` was not sent, the failure now says to render the scan itself as the scene with `preset='scan'`.
+
 ## 0.4.350 - 2026-12-04
 
 - Packaging: 0.4.349 did not reach PyPI (its pyproject.toml was not valid UTF-8). 0.4.350 is the same client, with the glTF material variants below.

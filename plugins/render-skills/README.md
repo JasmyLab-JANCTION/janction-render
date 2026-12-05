@@ -1,6 +1,6 @@
 # Blender Render Skills
 
-10 free skills (MIT) that teach an AI agent to render Blender scenes well and prove the result: check the scene first,
+13 free skills (MIT) that teach an AI agent to render Blender scenes well and prove the result: check the scene first,
 keep the user's look, test before the long render, verify every frame after.
 
 They work with a local Blender (any Blender MCP that runs Python, or `blender -b -P`) and with
@@ -19,6 +19,9 @@ on the machine. Every Blender code block was run on Blender 5.0.1 and 5.2.
 | [blender-clay-wireframe](skills/blender-clay-wireframe/SKILL.md) | Clay and wireframe passes without touching materials, triangle count |
 | [blender-animation-delivery](skills/blender-animation-delivery/SKILL.md) | 10-frame test, black, corrupt, missing and duplicate frames, ffprobe checks |
 | [blender-reference-match](skills/blender-reference-match/SKILL.md) | Match a reference: camera, light, exposure, white balance, then materials |
+| [blender-ai-video-guides](skills/blender-ai-video-guides/SKILL.md) | Camera move, first and last frame, flicker-free depth video for AI video models |
+| [blender-beat-sync](skills/blender-beat-sync/SKILL.md) | Beats found in the audio inside Blender, hits on every beat, cuts on the bars, video with sound |
+| [blender-scan-to-video](skills/blender-scan-to-video/SKILL.md) | A phone scan (Gaussian splat) checked, cleaned of its surroundings and rendered as a camera move, vertical or transparent |
 
 ## Install
 
