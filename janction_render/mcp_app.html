@@ -143,6 +143,13 @@ function render() {
 // 12/5: ui/message の content は配列（ContentBlock[]）。1 個のオブジェクトで送ると、ホスト（ChatGPT など）の検査で弾かれ、
 // ボタンを押しても何も起きなかった。弾かれたときは部品の記録（console）に残す
 function say(text) {
+  // 12/5 夜: 0.4.352 で配列にしても、ChatGPT では ui/message で発言が増えなかった（リンクを開く ui/open-link は動く）。
+  // ChatGPT の互換の入口（Apps SDK の window.openai.sendFollowUpMessage）があればそちらで送る。無いホストは ui/message のまま
+  const oa = window.openai;
+  if (oa && typeof oa.sendFollowUpMessage === "function") {
+    return Promise.resolve().then(() => oa.sendFollowUpMessage({ prompt: text }))
+      .catch(e => console.error("sendFollowUpMessage failed", e));
+  }
   return app.sendMessage({ role: "user", content: [{ type: "text", text }] })
     .then(r => { if (r?.isError) console.error("ui/message rejected", r); })
     .catch(e => console.error("ui/message failed", e));

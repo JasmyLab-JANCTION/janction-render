@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.354 - 2026-12-05
+
+- In ChatGPT, the preview panel's next-step buttons now send through ChatGPT's follow-up message API (`window.openai.sendFollowUpMessage`) when it is available. Other MCP Apps hosts keep `ui/message`.
+
 ## 0.4.353 - 2026-12-05
 
 - Every version is now published to PyPI and the MCP Registry, even when the client code is the same as before, so the version the service reports is always the one `pip install -U janction-render` installs. 0.4.351, which changed only the skills, had not been published to PyPI.
