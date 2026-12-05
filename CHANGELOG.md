@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.353 - 2026-12-05
+
+- Every version is now published to PyPI and the MCP Registry, even when the client code is the same as before, so the version the service reports is always the one `pip install -U janction-render` installs. 0.4.351, which changed only the skills, had not been published to PyPI.
+- Scene audio: when the sound was an exact multiple of 1024 samples long (for example 48 or 240 frames at 30 fps), the render said the video was silent although the sound was in it. The sound is now written without that step, and the notice about a scene frame rate that differs from the video's is no longer skipped.
+
 ## 0.4.352 - 2026-12-05
 
 - The next-step buttons in the MCP Apps preview panel (render the final, change the look, the lighting presets) sent their message in a form that hosts such as ChatGPT reject, so pressing them did nothing. They now send it in the standard form (content as a list).

@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Does this janction-render wheel differ from the latest one on PyPI? (2026-11-19)
 
-The package on PyPI is the client side only: the CLI, the Python client and the stdio MCP server. A new version is published
-only when that package changes. Updates to the hosted service (web pages, API, remote MCP, GPU workers) do not need one.
+The package on PyPI is the client side only: the CLI, the Python client and the stdio MCP server. Updates to the hosted
+service (web pages, API, remote MCP, GPU workers) do not need a new version. Since 2026-12-05 every version tag is
+published to PyPI even when the client is unchanged (so /version.json's client_version is always installable); this
+script only reports what changed, for the log.
 
     python scripts/client_changed.py dist/janction_render-0.4.339-py3-none-any.whl
 

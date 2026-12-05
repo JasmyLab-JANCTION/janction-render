@@ -28,16 +28,10 @@ jobs:
           echo "${MCP_PUBLISHER_SHA256}  mcp-publisher.tar.gz" | sha256sum -c -
           tar xzf mcp-publisher.tar.gz mcp-publisher
           ./mcp-publisher --version
-      # 11/19: 登録簿の版は PyPI のパッケージの版。publish.yml が「クライアントに変化なし」で上げなかったタグでは登録簿も更新しない
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
-      - name: Did the client change? (tag push only)
-        id: diff
-        if: github.event_name == 'push'
-        run: python -m pip install -U pip build && python -m build --wheel && python scripts/client_changed.py dist/*.whl
+      # 11/19: 登録簿の版は PyPI のパッケージの版。12/5 から publish.yml は版のタグを必ず PyPI に出すので、登録簿も毎回出す
+      # （PyPI に同じ版が見えるまで待ってから）
       - name: Wait for the PyPI release to be visible (tag push only)
-        if: github.event_name == 'push' && steps.diff.outputs.changed == 'true'
+        if: github.event_name == 'push'
         run: |
           V=$(python3 -c "import json;print(json.load(open('server.json'))['packages'][0]['version'])")
           for i in $(seq 1 30); do
@@ -46,12 +40,10 @@ jobs:
           done
           echo "janction-render $V not on PyPI yet" >&2; exit 1
       - name: Login (GitHub OIDC)
-        if: github.event_name != 'push' || steps.diff.outputs.changed == 'true'
         run: ./mcp-publisher login github-oidc
       # PyPI の JSON に出ても、Registry 側の検査はしばらく「その版が無い」と 400 を返す（0.4.119〜0.4.121 が 3 回続けて落ちた、10/15）。
       # 1 分おきに 10 回までやり直す
       - name: Publish
-        if: github.event_name != 'push' || steps.diff.outputs.changed == 'true'
         run: |
           for i in $(seq 1 10); do
             ./mcp-publisher publish && exit 0

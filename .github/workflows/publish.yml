@@ -1,8 +1,8 @@
 # PyPI へ上げる（Trusted Publishing。PyPI 側で「pending publisher」に
 #   owner=JasmyLab-JANCTION / repository=janction-render / workflow=publish.yml / environment=pypi を登録しておく）
 # タグ v0.1.0 を push すると走る。
-# 11/19: PyPI に出すのはクライアント（CLI・Python クライアント・stdio の MCP）が変わったときだけ。作った wheel を PyPI の最新と
-# 比べ（版の数字・RECORD・README の本文は除く）、違いが無ければ上げない（scripts/client_changed.py）。サービスだけの更新で版は要らない。
+# 11/19: サービスだけの更新で版は要らない（版を上げるのは公開リポに写すファイルが変わるときだけ）。
+# 12/5: 版を上げたら、クライアントが前と同じでも PyPI に出す（下の 12/5 の注）。
 name: publish
 on:
   push:
@@ -24,11 +24,10 @@ jobs:
         run: |
           V=$(python -c "import tomllib;print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])")
           test "v$V" = "${GITHUB_REF_NAME}" || { echo "tag ${GITHUB_REF_NAME} does not match pyproject version $V" >&2; exit 1; }
-      - name: Did the client change?
-        id: diff
+      # 12/5: 版のタグは必ず PyPI に出す（クライアントが前と同じでも）。/version.json の client_version と PyPI の最新を
+      # いつもそろえる。0.4.351 はスキルだけの版で出さず、doctor が「出ている」と言う版が pip で入らなかった。
+      # client_changed.py は何が変わったかをログに出すだけ（門ではない）
+      - name: What changed in the client (for the log)
         run: python scripts/client_changed.py dist/*.whl
-      - if: steps.diff.outputs.changed == 'true'
-        # 11/30: 外の作者の Action はコミットで固定する（タグ・枝は動かせる）。上げるのは dependabot（github-actions）
-        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
-      - if: steps.diff.outputs.changed != 'true'
-        run: echo "::notice::No client change since the latest PyPI release; nothing published."
+      # 11/30: 外の作者の Action はコミットで固定する（タグ・枝は動かせる）。上げるのは dependabot（github-actions）
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
