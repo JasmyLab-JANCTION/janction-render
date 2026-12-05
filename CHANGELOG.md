@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.352 - 2026-12-05
+
+- The next-step buttons in the MCP Apps preview panel (render the final, change the look, the lighting presets) sent their message in a form that hosts such as ChatGPT reject, so pressing them did nothing. They now send it in the standard form (content as a list).
+- In ChatGPT, the preview panel could show a button with only a time on it (the before/after comparison with the previous render). It now shows what the button does.
+- The upload page (/upload) now says that ChatGPT can take an attached file, and to use the page when an attachment does not arrive.
+- Studio: the finished result now shows the time from submit to done, to the second (with the wait when it was 30 s or more).
+
 ## 0.4.351 - 2026-12-05
 
 - Three new free skills in `plugins/render-skills` (13 in all): `blender-ai-video-guides` (a camera move, its first and last frames and depth maps with one fixed range, to guide an AI video model), `blender-beat-sync` (find the beats of a song inside Blender, key motion to them, cut cameras on bars and render a video with the sound) and `blender-scan-to-video` (a phone scan, .spz or 3DGS .ply, to a short clip with `preset='scan'`, including a vertical cut and a transparent version).

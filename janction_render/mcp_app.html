@@ -134,10 +134,18 @@ function render() {
   if (job.expires_at) html += `<div class="muted">files kept until ${esc(job.expires_at)}</div>`;
   root.innerHTML = html;
   root.querySelectorAll("button[data-open]").forEach(b => b.addEventListener("click", () => { const u = webLink(b.dataset.open); if (u) app.openLink({ url: u }); }));
-  root.querySelectorAll("button[data-say]").forEach(b => b.addEventListener("click", () => app.sendMessage({ role: "user", content: { type: "text", text: b.dataset.say } })));
-  root.querySelectorAll("button[data-preset]").forEach(b => b.addEventListener("click", () => app.sendMessage({ role: "user", content: { type: "text", text: `Use the ${b.dataset.preset} lighting preset (environment="${b.dataset.preset}") for the final render. Ask me about frames, resolution and samples first.` } })));
+  root.querySelectorAll("button[data-say]").forEach(b => b.addEventListener("click", () => say(b.dataset.say)));
+  root.querySelectorAll("button[data-preset]").forEach(b => b.addEventListener("click", () => say(`Use the ${b.dataset.preset} lighting preset (environment="${b.dataset.preset}") for the final render. Ask me about frames, resolution and samples first.`)));
   root.querySelector("button[data-act=refresh]")?.addEventListener("click", refresh);
   schedulePoll();
+}
+
+// 12/5: ui/message の content は配列（ContentBlock[]）。1 個のオブジェクトで送ると、ホスト（ChatGPT など）の検査で弾かれ、
+// ボタンを押しても何も起きなかった。弾かれたときは部品の記録（console）に残す
+function say(text) {
+  return app.sendMessage({ role: "user", content: [{ type: "text", text }] })
+    .then(r => { if (r?.isError) console.error("ui/message rejected", r); })
+    .catch(e => console.error("ui/message failed", e));
 }
 
 async function refresh() {
