@@ -26,7 +26,7 @@ import re
 import sys
 import time
 from pathlib import Path
-from typing import Any
+from typing import Any, Optional
 
 from . import hookup, links
 from .brief import welcome_billing
@@ -426,6 +426,12 @@ def _scene_args(s: argparse.ArgumentParser, final: bool) -> None:
                         "outside the boxes are listed and marked in compare_outside.png")
     s.add_argument("--file-outputs", action="store_true",
                    help="also return what the compositor's File Output nodes write for each frame (PNG / OpenEXR; Blender 5.0, 5.2 and 5.3)")
+    # 12/7 受付の旗 JR_FRAME_NAMES（MCP の frame_names と同じ）。付けたときだけ送る
+    s.add_argument("--frame-names", default=None, metavar="PATTERN",
+                   help="deliver the frames under these names and folders, like Blender's output path: "
+                        "'Cut_012/BG/C012_BG_####' ('#' = the frame number's digits). Only the delivery is renamed")
+    s.add_argument("--frame-names-start", type=int, default=None, metavar="N",
+                   help="with --frame-names: the number of the first frame (e.g. 101); left out, the scene's numbers")
 
 
 def _scene_options(args: argparse.Namespace) -> dict[str, Any]:
@@ -452,6 +458,12 @@ def _scene_options(args: argparse.Namespace) -> dict[str, Any]:
         out["compare_allow"] = allow[:8]
     if getattr(args, "file_outputs", False):
         out["file_outputs"] = True
+    if getattr(args, "frame_names_start", None) is not None and not getattr(args, "frame_names", None):
+        raise SystemExit("--frame-names-start goes with --frame-names (the name pattern, e.g. Cut_012/BG/C012_BG_####)")
+    if getattr(args, "frame_names", None):
+        out["frame_names"] = args.frame_names            # 12/7 連番の名前と置き場所（受付の旗 JR_FRAME_NAMES。OFF の受付は読まない）
+        if getattr(args, "frame_names_start", None) is not None:
+            out["frame_names_start"] = args.frame_names_start
     if getattr(args, "priority", False):
         out["priority"] = True               # 11/29 優先レーン（受付の旗 JR_PRIORITY。OFF の受付は読まない）
     return out
@@ -891,7 +903,8 @@ FOLLOW_DONE = ("done", "failed", "canceled", "expired")
 
 
 def follow_download(c: Client, job_id: str, out: Path, interval: float = 10.0, timeout: float = 0.0,
-                    sleep: Any = time.sleep, say: Any = None) -> tuple[dict[str, Any], list[Path]]:
+                    sleep: Any = time.sleep, say: Any = None,
+                    name_opts: Optional[dict[str, Any]] = None) -> tuple[dict[str, Any], list[Path]]:
     """描いている間、描けたコマ（成果物に出たもの）から順に落とし続け、終わったら残り（動画・点検の報告）を全部落とす（11/12）。
     競合の同期アプリ（GarageFarm renderBeamer・Ranch RANCHSync など）に当たる。手元にあるファイルは落とし直さない（Client.download）。
     timeout が 0 より大きければ、その秒で待つのをやめる（そこまでに届いた分は手元に残る）。返す: (最後の仕事の状態, 手元のファイル)。"""
@@ -904,7 +917,7 @@ def follow_download(c: Client, job_id: str, out: Path, interval: float = 10.0, t
         names = [a["name"] for a in (j.get("artifacts") or [])]
         new = [n for n in names if n not in have]
         if new:
-            got = c.download(job_id, out, only=new)
+            got = c.download(job_id, out, only=new, **(name_opts or {}))     # 12/7 --frame-names など
             have.update(new)
             paths = sorted(set(paths) | set(got))
             say(f"{job_id}: {len(have)} file(s) here ({j.get('progress') or j.get('status')})")
@@ -916,15 +929,27 @@ def follow_download(c: Client, job_id: str, out: Path, interval: float = 10.0, t
         sleep(max(2.0, float(interval)))
 
 
+def _download_names(args: argparse.Namespace) -> dict[str, Any]:
+    """12/7 download の --frame-names・--frame-names-start・--original-names（付けなければ仕事に付けた型のまま）。"""
+    if getattr(args, "original_names", False):
+        return {"frame_names": ""}
+    if getattr(args, "frame_names_start", None) is not None and not getattr(args, "frame_names", None):
+        raise SystemExit("--frame-names-start goes with --frame-names (the name pattern, e.g. Cut_012/BG/C012_BG_####)")
+    if getattr(args, "frame_names", None):
+        return {"frame_names": args.frame_names, "frame_names_start": getattr(args, "frame_names_start", None)}
+    return {}
+
+
 def cmd_download(c: Client, args: argparse.Namespace) -> int:
     if getattr(args, "follow", False):
         out = Path(args.out) if args.out else Path("render_out") / safe_name(args.job)
-        j, paths = follow_download(c, args.job, out, interval=args.interval, timeout=args.wait, say=_say_err)
+        j, paths = follow_download(c, args.job, out, interval=args.interval, timeout=args.wait, say=_say_err,
+                                   name_opts=_download_names(args))
         print(_j({"job_id": args.job, "status": j["status"], "files": [str(p) for p in paths]}))
         return 0 if j["status"] == "done" else 1
     j = c.wait(args.job, timeout=args.wait, on_progress=_progress) if args.wait else c.job(args.job)
     out = Path(args.out) if args.out else Path("render_out") / safe_name(args.job)
-    paths = c.download(args.job, out, on_progress=_say_err)
+    paths = c.download(args.job, out, on_progress=_say_err, **_download_names(args))
     print(_j({"job_id": args.job, "status": j["status"], "files": [str(p) for p in paths]}))
     return 0 if j["status"] == "done" else 1
 
@@ -1508,6 +1533,13 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--follow", action="store_true",
                    help="keep downloading frames as they finish until the job ends, then fetch the rest (video, reports)")
     s.add_argument("--interval", type=float, default=10.0, help="--follow: seconds between checks (at least 2)")
+    # 12/7 連番の名前と置き場所: 描き直さずに、受け取るときの名前だけを決める（仕事に付けた型より優先）
+    s.add_argument("--frame-names", default=None, metavar="PATTERN",
+                   help="save the frames under these names and folders: 'Cut_012/BG/C012_BG_####' ('#' = digits). "
+                        "Overrides the pattern the render was given; nothing is rendered again")
+    s.add_argument("--frame-names-start", type=int, default=None, metavar="N",
+                   help="with --frame-names: the number of the job's first frame (e.g. 101)")
+    s.add_argument("--original-names", action="store_true", help="keep frame_NNNN names even if the render was given a pattern")
     s.set_defaults(fn=cmd_download)
 
     s = sub.add_parser("revoke-key", help="revoke your key (use when it leaked); every connected app stops working")

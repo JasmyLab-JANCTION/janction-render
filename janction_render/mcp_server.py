@@ -1036,6 +1036,8 @@ def render_final(
     file_outputs: Annotated[bool, D("file_outputs", False)] = False,
     priority: Annotated[bool, D("priority", False)] = False,
     gltf_variant: Annotated[str, D("gltf_variant", "")] = "",
+    frame_names: Annotated[str, D("frame_names", "")] = "",
+    frame_names_start: Annotated[int, D("frame_names_start", 0)] = 0,
 ) -> str:
     """Render the final frames (or a video) of a Blender scene on JANCTION GPUs. (full description on the tool)."""
     c = _client()
@@ -1076,7 +1078,9 @@ def render_final(
                                               camera_angle=(float(camera_angle) if camera_move and camera_angle else None),
                                               file_outputs=(True if file_outputs else None),     # 11/12 旗 JR_FILE_OUTPUTS
                                               priority=(True if priority else None),             # 11/28 旗 JR_PRIORITY（優先レーン）
-                                              gltf_variant=gltf_variant or None))                # 12/4 旗 JR_GLTF_VARIANTS
+                                              gltf_variant=gltf_variant or None,                 # 12/4 旗 JR_GLTF_VARIANTS
+                                              frame_names=frame_names or None,                   # 12/7 旗 JR_FRAME_NAMES（空なら送らない）
+                                              frame_names_start=(int(frame_names_start) if frame_names and frame_names_start else None)))
         params = dict(frame_start=frame_start, frame_end=frame_end,
                       width=width, height=height, samples=samples, fps=fps, output=output,
                       camera=camera or None, transparent=(True if transparent else None), notify_url=notify_url or None,

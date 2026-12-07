@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.357 - 2026-12-07
+
+- Frame sequences can be delivered under your own file names and folders: give a pattern such as `Cut_012/BG/C012_BG_####` (`#` is the frame number) and, if you like, the number of the first frame. Nothing is rendered again; only the names and folders in the download change, so GPU time and the charge are the same.
+- CLI: `render --frame-names PATTERN [--frame-names-start N]` sends the pattern with the final, and `download` saves the frames under the job's pattern. `download --frame-names` gives another pattern for the same frames, and `--original-names` keeps `frame_NNNN`.
+- MCP: `render_final` takes `frame_names` and `frame_names_start`, and `render_download` places the frames under them. The HTTP archive (`GET /v1/jobs/{job_id}/archive`) takes the same two query parameters.
+- Studio: a new **Delivery** item in the side bar. Pick a finished frame sequence, type the names and the first number, check the first and last names, and download the zip. Finished multi-frame renders also offer an all-frames zip on the result and on the watch page.
+
 ## 0.4.356 - 2026-12-06
 
 - When an AI agent or a script reads the CLI's JSON through a pipe on Windows, Japanese text such as file paths and `summary_ja` no longer comes out garbled: when stdout is not UTF-8, the JSON writes non-ASCII characters as `\u` escapes. Terminals and UTF-8 pipes are unchanged.

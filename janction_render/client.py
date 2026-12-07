@@ -84,6 +84,47 @@ def _have(dest: Path, a: dict[str, Any]) -> bool:
         return False
 
 
+def _frame_names_plan(job: dict[str, Any], pattern: Optional[str], start: Optional[int]) -> dict[str, str]:
+    """12/7 コマの元の名前 → 置き場所（'/' 区切り）。pattern が None なら仕事の frame_names、'' なら付け直さない。"""
+    from . import frame_names as fn
+    fv = job.get("frame_names") if isinstance(job.get("frame_names"), dict) else {}
+    if pattern is None:
+        if not fv.get("pattern"):
+            return {}
+        pattern, start = str(fv["pattern"]), (fv.get("start") if start is None else start)
+    if not pattern:
+        return {}
+    first = fv.get("first_frame")
+    if first is None:
+        starts = [int(p["frame_start"]) for p in (job.get("parts") or []) if isinstance(p, dict) and p.get("frame_start") is not None]
+        first = min(starts) if starts else (job.get("params") or {}).get("frame_start", job.get("frame_start", 1))
+    try:
+        spec = fn.parse(pattern, start)
+        return fn.plan([a["name"] for a in job.get("artifacts") or []], spec, int(first or 0))
+    except fn.BadFrameNames as exc:
+        raise ClientError(0, "bad_frame_names", str(exc)) from None
+
+
+def _place_frames(out: Path, paths: list[Path], names: dict[str, str]) -> list[Path]:
+    """12/7 落としたコマを型の置き場所へ動かす（フォルダは作る）。置き場所は out の中だけ（frame_names.parse で確かめ済み）。"""
+    if not names:
+        return paths
+    root = out.resolve()
+    placed: list[Path] = []
+    for p in paths:
+        rel = names.get(p.name)
+        if rel is None or p.parent.resolve() != root:
+            placed.append(p)
+            continue
+        dest = out.joinpath(*rel.split("/"))
+        if root not in dest.resolve().parents:
+            raise ClientError(0, "bad_frame_names", f"frame_names points outside the download folder: {rel}")
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        p.replace(dest)
+        placed.append(dest)
+    return placed
+
+
 def select_artifacts(artifacts: list[dict[str, Any]], only: Optional[str] = None) -> list[dict[str, Any]]:
     """成果物の絞り込み: all / mp4（output.mp4 だけ）/ frames（PNG のコマだけ）/ sheet（4 コマ並べだけ）/ output（mp4 か sheet）。"""
     o = (only or "all").strip().lower()
@@ -1504,20 +1545,37 @@ class Client:
             time.sleep(interval)
 
     def download(self, job_id: str, out_dir: str | Path, only: Optional[list[str] | str] = None,
-                 on_progress: Optional[Callable[[str], None]] = None) -> list[Path]:
+                 on_progress: Optional[Callable[[str], None]] = None, frame_names: Optional[str] = None,
+                 frame_names_start: Optional[int] = None) -> list[Path]:
         """成果物を out_dir に落とす。only は名前の一覧か、'mp4' / 'frames' / 'sheet' / 'output' / 'all'。
-        on_progress は進み具合の 1 行（CLI は標準エラーに出す。10/14: 5 GB の受け取りが 4 分黙っていた）。"""
+        on_progress は進み具合の 1 行（CLI は標準エラーに出す。10/14: 5 GB の受け取りが 4 分黙っていた）。
+        12/7 frame_names: コマ（frame_NNNN）をこの型の名前とフォルダで置く（'Cut_012/BG/C012_BG_####'、frame_names_start は最初の
+        コマの番号）。None なら仕事に付けた型（render の frame_names）、'' なら元の名前のまま。"""
         self._say = on_progress or (lambda _msg: None)
         j = self.job(job_id)
         out = Path(out_dir)
         out.mkdir(parents=True, exist_ok=True)
-        paths: list[Path] = []
-        from urllib.parse import urlsplit
 
         wanted = select_artifacts(j["artifacts"], only) if isinstance(only, str) or only is None else \
             [a for a in j["artifacts"] if a["name"] in only]
         for a in wanted:
             safe_name(a["name"])          # 11/10 監査: 受付が返した名前が out_dir の外を指すなら、何も書く前に止める
+        names = _frame_names_plan(j, frame_names, frame_names_start)
+        placed: list[Path] = []
+        if names:
+            # 前の回で名前を付け直して置いたコマは取り直さない
+            done = [a for a in wanted if a["name"] in names and _have(out.joinpath(*names[a["name"]].split("/")), a)]
+            placed = [out.joinpath(*names[a["name"]].split("/")) for a in done]
+            wanted = [a for a in wanted if a not in done]
+            if not wanted:
+                return placed
+        return placed + _place_frames(out, self._download_files(job_id, out, wanted), names)
+
+    def _download_files(self, job_id: str, out: Path, wanted: list[dict[str, Any]]) -> list[Path]:
+        """download の本体（12/7 に分けた。名前の付け直しは呼び手の _place_frames）。"""
+        paths: list[Path] = []
+        from urllib.parse import urlsplit
+
         if len(wanted) >= ARCHIVE_MIN_FILES:
             got = self._download_archive(job_id, out, wanted)
             if got is not None:

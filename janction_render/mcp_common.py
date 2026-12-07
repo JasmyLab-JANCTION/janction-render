@@ -929,6 +929,9 @@ OPT_IN: tuple[tuple[str, str, str, str], ...] = (
     ("JR_DELIVER_URL", "render_final", "upload_url", ""),
     # 11/13 v2 BIZ-02 見積もりの ID（受付の旗 JR_ESTIMATE_ID、server/estimate_ids.py）。道具の説明には足さない（引数の説明だけ）
     ("JR_ESTIMATE_ID", "render_final", "estimate_id", ""),
+    # 12/7 連番の名前と置き場所（受付の旗 JR_FRAME_NAMES、janction_render/frame_names.py）。道具の説明には足さない（引数の説明だけ）
+    ("JR_FRAME_NAMES", "render_final", "frame_names", ""),
+    ("JR_FRAME_NAMES", "render_final", "frame_names_start", ""),
 )
 # 旗が ON の引数の説明（stdio の P と、説明の無いリモートの引数に付ける。新版の tooldocs.param_docs に長い文があればそちらが勝つ）
 OPT_IN_PARAM_DOCS: dict[str, str] = {
@@ -996,6 +999,13 @@ OPT_IN_PARAM_DOCS: dict[str, str] = {
                     "spaces). Use the same value for the preview and the final."),
     "priority": ("final only: True renders ahead of other paid finals on a GPU it does not share with other jobs, at a higher price "
                  "per GPU-second (render_estimate with priority=True shows it); free credit is not used. Ask the user before using it."),
+    "frame_names": ("How the frames are named and foldered on delivery, like Blender's output path: folders separated by '/', "
+                    "then the file name with '#' for the frame number (as many '#' as digits), e.g. 'Cut_012/BG/C012_BG_####' "
+                    "gives Cut_012/BG/C012_BG_0001.png. Without '#' a 4-digit number goes at the end; the extension stays the "
+                    "rendered one. Only the delivery is renamed (the zip links in render_download, the CLI and upload_url), so "
+                    "it costs nothing and can be changed later without rendering again. Leave empty for frame_0001.png."),
+    "frame_names_start": ("With frame_names: the number of the first frame of this render, e.g. 101 numbers frames 1-24 as "
+                          "101-124 (studios often number a cut from 1 or 101). 0 or left out keeps the scene's frame numbers."),
     "file_outputs": ("True: also return what the scene's compositor File Output nodes write for each frame (PNG and OpenEXR; "
                      "Blender 5.0, 5.2 and 5.3). The files come back named fo<node>s<item>_<frame> and the job's file_outputs "
                      "section says which node and item each belongs to. Not with cameras, split or region."),

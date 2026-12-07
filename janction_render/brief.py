@@ -701,7 +701,8 @@ PRO_EXR_FIELDS = ("color_management", "exr",
 TEST_FIELDS = ("final_test", "frames_reused")
 # 11/24 届け先へ送った結果（upload: status・host・送った大きさ。署名つき URL は受付が書かない）と納品の承認（delivery_approval）。
 # 道具の説明が「the job's upload section says whether it went through」と言っているのに返事から落としていた
-DELIVERY_FIELDS = ("upload", "delivery_approval")
+DELIVERY_FIELDS = ("upload", "delivery_approval",
+                   "frame_names")    # 12/7 連番の名前と置き場所（受付の旗 JR_FRAME_NAMES）: 型・最初の番号・見本の名前。AI が利用者に伝える
 # 11/27 仕事の状態（REST）にあるのに MCP の返事から落ちていた欄。受付の形のまま: アニメ全体の下描き動画（draft: 描いたコマ・範囲・
 # 再生の速さ・ファイル。旗 JR_DRAFT_VIDEO）・描画で実際に使ったメモリ（memory、JR_RENDER_MEMORY）・「この作品を残す」で Storage へ
 # 送る約束の今の状態（storage_keep: 容量がいっぱいなら、そう言う。JR_KEEP_FRAME）・同意を得た計画（approved_plan、JR_PLAN_REQUIRED）。
