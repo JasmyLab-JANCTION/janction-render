@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.358 - 2026-12-08
+
+- MCP: the `output` parameter of `render_final` now lists `'blend'`, which returns the scene built by a bpy script or an imported file as one `scene.blend` with its images packed, without rendering. The option has worked since 0.4.121, but AI agents could not see it in the parameter description.
+- Remote MCP: `render_download(only='blend')` returns only `scene.blend` instead of every file of the job.
+
 ## 0.4.357 - 2026-12-07
 
 - Frame sequences can be delivered under your own file names and folders: give a pattern such as `Cut_012/BG/C012_BG_####` (`#` is the frame number) and, if you like, the number of the first frame. Nothing is rendered again; only the names and folders in the download change, so GPU time and the charge are the same.

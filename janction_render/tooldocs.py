@@ -268,7 +268,7 @@ def descriptions(flavor: str, wait_cap_s: int = 50) -> dict[str, str]:
         f"{FREE_MAX_SIZE} on free time, {PAID_MAX_SIZE} with prepaid credit; {_free_offer()}; ask before a render the "
         f"free time does not cover; files are deleted {RETENTION_HOURS} h after last use ({PAID_RETENTION_DAYS} days once topped "
         "up). preset='product' | 'turntable' | 'animation' fills the settings for that purpose. Options per parameter: "
-        f"output (png, exr, mp4, webm, prores, gif, webp), orbit, cameras, transparent, engine, notify_url, {a} ('polyhaven:<id>'). "
+        f"output (png, exr, mp4, webm, prores, gif, webp, blend), orbit, cameras, transparent, engine, notify_url, {a} ('polyhaven:<id>'). "
         + ("Pass scene_id from render_preview, or scene_script / scene_url for a new scene." if remote else
            "Pass scene_id from render_preview, or scene_path / scene_script / scene_url; files are saved locally."))
     scene_info = (
@@ -456,7 +456,7 @@ def param_docs(flavor: str, wait_cap_s: int = 50) -> dict[str, str]:
         "frame_start": "First frame to render (inclusive).",
         "frame_end": "Last frame to render (inclusive); equal to frame_start for a single image. With orbit=True and no frame_end, one full turn is rendered.",
         "fps": "Frames per second of the video output (default 24).",
-        "output": "'auto' (mp4 for a frame range, png for one frame) | 'png' | 'exr' (16-bit linear frames for compositing) | 'mp4' (H.264) | 'webm' (VP9) | 'prores' (Apple ProRes 422 HQ .mov, for editing) | 'gif' | 'webp' (animated, at most 960 px wide; good for chat and web).",
+        "output": "'auto' (mp4 for a frame range, png for one frame) | 'png' | 'exr' (16-bit linear frames for compositing) | 'mp4' (H.264) | 'webm' (VP9) | 'prores' (Apple ProRes 422 HQ .mov, for editing) | 'gif' | 'webp' (animated, at most 960 px wide; good for chat and web) | 'blend' (render_final only: the scene built by the script or import, saved as one scene.blend with its images packed; not rendered, no GPU, free; opens in Blender 5.0 or later).",
         "notify_url": "Optional https URL that receives one JSON POST when the final render finishes (job.done / job.failed, with download links), so nobody has to poll.",
         "compare_to": "job_id of an earlier final render of this key to compare with: when this render finishes, compare.mp4 shows before / after side by side (frames matched by number), with compare.gif and compare.json (most changed frames).",
         "passes": "Render passes for compositing (Cycles, final only): 'depth', 'mist', 'normal', 'diffuse', 'glossy', 'emission', 'ao', 'shadow_catcher', 'crypto_object', 'crypto_material'. Each frame becomes one multilayer OpenEXR (beauty denoised as usual plus those passes); output must be 'exr' or 'auto'.",
