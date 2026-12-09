@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.359 - 2026-12-09
+
+- Monthly plans add extra credit every month for the same fee: Basic 1,650 JPY (+10%), Standard 5,175 JPY (+15%) and Pro 18,000 JPY (+20%) of credit. Plan credit resets at each renewal as before, and subscribers get the new amount from their next renewal.
+
 ## 0.4.358 - 2026-12-08
 
 - MCP: the `output` parameter of `render_final` now lists `'blend'`, which returns the scene built by a bpy script or an imported file as one `scene.blend` with its images packed, without rendering. The option has worked since 0.4.121, but AI agents could not see it in the parameter description.
