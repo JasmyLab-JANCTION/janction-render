@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.363 - 2026-12-11
+
+- When a call puts something that is not an ID where a job or scene ID goes (an empty ID, `None`, or a local folder such as `C:/renders/...`), the service answers 400 `invalid_job_id` / `invalid_scene_id` with the expected form, where to get the ID and the next call, instead of a bare 404. On the service, two integrations had repeated such calls about 1,500 times. The Python client checks the job ID before sending (for example `download(job_id, out_dir)` with the arguments swapped).
+- New example `examples/batch-stills`: render every camera of an archviz or product .blend (and several design options or day and night versions) in parallel with the public API. It uploads each file once, puts up to 8 cameras in one job, runs 4 jobs at a time, estimates the whole batch first and stops over `--max-yen`, and resumes without rendering or charging twice. llms.txt points to it. Each image keeps the file's own resolution, samples and engine, and `--active-camera` renders the one-file-per-view .blend files that Renderset (`renderset_split_by_context.py`) and Photographer (Export Render Files) write.
+
 ## 0.4.362 - 2026-12-11
 
 - New free skill `blender-web-hero`: a seamless 120-frame loop for a website hero, in 16:9 and a separate vertical cut, with MP4/WebM and poster export, file sizes, HTML and React snippets and `prefers-reduced-motion`. A 1920x1080 loop measured 26 JPY on the service.

@@ -180,6 +180,19 @@ def ref_problem(ref: str) -> Optional[str]:
 # 中身）は参照の検査には要らないので、空にしてから読める（blank_data_uris）。深すぎる入れ子も断る（GltfJsonRefused、ValueError の仲間）。
 # 受付（refcheck・gltf_fix・importstats）とこの手元の道具が同じものを使う。
 
+
+def _check_job_id(job_id: Any) -> None:
+    """12/11: 空の ID や手元のフォルダを ID として何百回も問い合わせた連携があった（download(job_id, out_dir) の引数の逆など）。
+    送る前に止めて、何を渡すべきかを言う。"""
+    s = str(job_id or "")
+    if not s or "/" in s or "\\" in s or ":" in s or s.lower() in ("none", "null", "undefined"):
+        hint = "; the order is download(job_id, out_dir) and wait(job_id, timeout)" if ("/" in s or "\\" in s or ":" in s) else ""
+        # ClientError（400）で: MCP・CLI の道具は ClientError を受けて AI に返す（ValueError だと道具の外へ落ちる）
+        raise ClientError(400, "invalid_job_id",
+                          f"job_id {s[:80]!r} is not a job id: use the job_id from the render call "
+                          f"(j_0123456789abcdef, b_… for a split final){hint}",
+                          {"code": "INVALID_ARGUMENT", "retryable": False, "recommended_action": "FIX_ARGUMENT"})
+
 class RefScanRefused(ValueError):
     """参照の検査に回せないファイル（11/10 監査）。文は利用者にそのまま返してよい（何が問題で、どう直すか）。"""
 
@@ -1453,6 +1466,7 @@ class Client:
         return self._req("POST", "/v1/estimate", json=body)
 
     def job(self, job_id: str) -> dict[str, Any]:
+        _check_job_id(job_id)
         j = self._req("GET", f"/v1/jobs/{job_id}")
         # 11/13 0.4.292: 受付が描き終えた結果に 1 回だけ付ける「伝えてもいい話」（server/news_notice.py）を覚えておく（CLI は最後に 1 行出す）
         if isinstance(j, dict) and isinstance(j.get("news"), dict):
