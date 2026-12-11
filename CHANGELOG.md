@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.361 - 2026-12-11
+
+- The local MCP's preview reply said the service keeps its copy "until 1797571094.09" (a raw timestamp). It now gives the date in UTC and JST.
+
 ## 0.4.360 - 2026-12-11
 
 - Camera moves (`camera_move`) without `orbit_frames` now end on the last frame you render: a final's `frame_end`, or the last of a preview's `frames`. Before, the move always lasted 48 frames, so `--frames 1-24` showed only the first half. With no frames given it is still 48. Long finals split into parts keep the whole move.

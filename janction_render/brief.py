@@ -522,7 +522,9 @@ def preview_presentation(j: dict[str, Any], fu: dict[str, Any] | None, image_url
                 "render_share makes a page that stays (unlisted).")
     else:
         # 11/13: 「24 時間」と決め打ちしていた。払った鍵（累計 500 円以上）は 7 日・月額は 30 日なので、仕事の expires_at で言う
-        until = str(j.get("expires_at") or "").strip()
+        # 12/11: 仕事の expires_at は数（epoch 秒）のまま来ることがある。「until 1797571094.09」と出ていたので読める形に
+        raw = j.get("expires_at")
+        until = (iso(raw) if isinstance(raw, (int, float)) and not isinstance(raw, bool) else str(raw or "").strip()) or ""
         when = (f"keeps its own copy until {until}, counted from the last use" if until
                 else "deletes its own copy after a while from the last use (24 hours, 7 days for keys that paid 500 JPY or more)")
         keep = f"Saved to {saved_to}; the files stay there (the service {when})." if saved_to else ""
