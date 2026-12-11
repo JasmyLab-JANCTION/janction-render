@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.362 - 2026-12-11
+
+- New free skill `blender-web-hero`: a seamless 120-frame loop for a website hero, in 16:9 and a separate vertical cut, with MP4/WebM and poster export, file sizes, HTML and React snippets and `prefers-reduced-motion`. A 1920x1080 loop measured 26 JPY on the service.
+- CLI: `inspect`, `bake` and `estimate` take `--asset` like `render` and `preview`. The service's fix for a missing asset says to add `--asset polyhaven:<id>`, and these three commands stopped with `unrecognized arguments`.
+
 ## 0.4.361 - 2026-12-11
 
 - The local MCP's preview reply said the service keeps its copy "until 1797571094.09" (a raw timestamp). It now gives the date in UTC and JST.

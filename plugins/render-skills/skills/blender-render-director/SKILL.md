@@ -5,7 +5,7 @@ license: MIT
 metadata:
   author: JasmyLab Inc. (https://render.janction.jp)
   version: "0.1.0"
-  related-skills: blender-scene-preflight, blender-render-settings, blender-color-management, blender-lighting-recipes, blender-product-shots, blender-turntable, blender-clay-wireframe, blender-animation-delivery, blender-reference-match, blender-ai-video-guides, blender-beat-sync, blender-scan-to-video
+  related-skills: blender-scene-preflight, blender-render-settings, blender-color-management, blender-lighting-recipes, blender-product-shots, blender-turntable, blender-clay-wireframe, blender-animation-delivery, blender-reference-match, blender-ai-video-guides, blender-beat-sync, blender-scan-to-video, blender-web-hero
 ---
 
 # Blender Render Director

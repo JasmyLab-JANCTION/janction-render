@@ -1516,6 +1516,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--scene-id", default=None, help="reuse an uploaded scene")
     s.add_argument("--timeout", type=float, default=1200)
     s.add_argument("--out", default=None, help="folder for scene.blend and verification.json")
+    _asset_arg(s)   # 12/11: 受付の bad_asset は「同じコマンドに --asset を付けて」と言うのに、この 3 つには無かった
     _asset_root_arg(s)
     s.set_defaults(fn=cmd_bake)
 
@@ -1523,6 +1524,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("scene", nargs="?", help=".blend file or bpy Python script")
     s.add_argument("--scene-id", default=None, help="reuse an uploaded scene")
     s.add_argument("--timeout", type=float, default=180)
+    _asset_arg(s)   # 12/11: 受付の bad_asset は「同じコマンドに --asset を付けて」と言うのに、この 3 つには無かった
     _asset_root_arg(s)
     s.set_defaults(fn=cmd_inspect)
 
@@ -1627,6 +1629,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--priority", action="store_true", help=PRIORITY_HELP)
     s.add_argument("--complete-by", default=None, metavar="TIME",
                    help="when you need it, e.g. 2026-12-11T11:00:00+09:00: compares the normal and the faster render against it")
+    _asset_arg(s)   # 12/11: 受付の bad_asset は「同じコマンドに --asset を付けて」と言うのに、この 3 つには無かった
     _asset_root_arg(s)
     s.set_defaults(fn=cmd_estimate)
 
