@@ -1,6 +1,6 @@
 # JANCTION Render
 
-Render Blender on cloud GPUs straight from Claude Code, Codex, Cursor or ChatGPT: no GPU and no Blender install, and every
+Render Blender on cloud GPUs straight from Claude Code, Codex, Grok Build or ChatGPT: no GPU and no Blender install, and every
 preview comes back with what is wrong and the bpy code to fix it.
 
 <!-- terms:pricing_pointer_en -->
@@ -27,7 +27,7 @@ or GPU is needed. <!-- terms:welcome_en -->A new key comes with free welcome cre
 operated by JasmyLab Inc.
 
 AI agents can render Blender projects on JANCTION GPUs without running Blender locally. Works from **Claude, ChatGPT,
-Claude Code, Codex, Cursor or any MCP client**: an MCP server (remote and stdio), an HTTP API and a CLI.
+Claude Code, Codex, Grok Build (formerly Cursor) or any MCP client**: an MCP server (remote and stdio), an HTTP API and a CLI.
 
 JANCTION Render is a separate product from SmartRender (JasmyLab's distributed rendering for people at a desktop) and is
 not affiliated with Render.com or the Render Network.
@@ -80,7 +80,7 @@ with JANCTION Render, and every Blender code block in them was run on Blender 5.
 /plugin install janction-render-skills@janction-render
 ```
 
-Codex, Cursor, Gemini CLI and the other agents the [skills CLI](https://github.com/vercel-labs/skills) supports:
+Codex, Grok Build (Cursor), Gemini CLI and the other agents the [skills CLI](https://github.com/vercel-labs/skills) supports:
 
 ```
 npx skills add JasmyLab-JANCTION/janction-render
@@ -94,7 +94,7 @@ into the agent's skills directory (for example `~/.claude/skills/` or `~/.codex/
 
 - [How to render Blender without a GPU](https://render.janction.jp/render-blender-without-gpu)
 - From an agent: [Claude Code + Blender](https://render.janction.jp/claude-code-blender) ·
-  [Codex + Blender](https://render.janction.jp/codex-blender) · [Cursor + Blender](https://render.janction.jp/cursor-blender) ·
+  [Codex + Blender](https://render.janction.jp/codex-blender) · [Grok Build (Cursor) + Blender](https://render.janction.jp/cursor-blender) ·
   [ChatGPT + Blender](https://render.janction.jp/chatgpt-blender) · [Blender MCP server for rendering](https://render.janction.jp/blender-mcp)
 - [Best render farms for AI agents (2026)](https://render.janction.jp/best-render-farms-for-ai-agents): JANCTION, BlendSwap,
   Sceneplane, your own worker on Modal or RunPod and a local Blender MCP side by side
@@ -269,7 +269,7 @@ agent = Agent("anthropic:claude-opus-5-5", toolsets=[render])
 **Connect the AI apps on this computer** in one command, and **tell every coding agent in a project** when and how to render:
 
 ```shell
-uvx janction-render connect             # lists Claude Code, Codex, Gemini CLI, Cursor, Windsurf, VS Code and the step for each
+uvx janction-render connect             # lists Claude Code, Codex, Gemini CLI, Grok Build (Cursor), Windsurf, VS Code and the step for each
 uvx janction-render connect claude-code # applies one (or: connect all --yes)
 uvx janction-render init                # writes a short section to AGENTS.md and adds the server to .mcp.json
 ```
@@ -300,9 +300,9 @@ in Claude Code: try_janction_render, render_my_scene, turntable_video, product_s
 | Grok (grok.com) | Connectors → New Connector → Custom → paste the URL |
 | Perplexity (Pro / Max / Enterprise), Le Chat (workspace admin) | Add a custom remote MCP connector with the URL |
 | Notion Agent (Business / Enterprise) | Settings → Connections → Discover → Add Custom MCP → paste the URL, then sign in (the button shows when a workspace admin allows custom MCP servers) |
-| Cursor | `.cursor/mcp.json` (project) or `~/.cursor/mcp.json`: `{"mcpServers": {"janction-render": {"url": "https://render.janction.jp/mcp"}}}`, then sign in when Cursor asks (OAuth). One click: [install in Cursor](cursor://anysphere.cursor-deeplink/mcp/install?name=janction-render&config=eyJ1cmwiOiJodHRwczovL3JlbmRlci5qYW5jdGlvbi5qcC9tY3AifQ==) |
+| Grok Build (formerly Cursor) | `.cursor/mcp.json` (project) or `~/.cursor/mcp.json`: `{"mcpServers": {"janction-render": {"url": "https://render.janction.jp/mcp"}}}`, then sign in when it asks (OAuth). One click: [install in Grok Build](cursor://anysphere.cursor-deeplink/mcp/install?name=janction-render&config=eyJ1cmwiOiJodHRwczovL3JlbmRlci5qYW5jdGlvbi5qcC9tY3AifQ==) |
 | VS Code (Copilot agent mode) | `.vscode/mcp.json`: `{"servers": {"janction-render": {"type": "http", "url": "https://render.janction.jp/mcp"}}}` or `code --add-mcp '{"name":"janction-render","type":"http","url":"https://render.janction.jp/mcp"}'`, then Start the server and sign in (OAuth) |
-| Windsurf, Cline, Goose, other MCP clients | Streamable HTTP at the URL above (OAuth, or a Bearer API key header). Installer notes: [llms-install.md](https://github.com/JasmyLab-JANCTION/janction-render/blob/main/llms-install.md). Cursor project rule (when to use it, preview-first flow): [integrations/cursor](https://github.com/JasmyLab-JANCTION/janction-render/tree/main/integrations/cursor) |
+| Windsurf, Cline, Goose, other MCP clients | Streamable HTTP at the URL above (OAuth, or a Bearer API key header). Installer notes: [llms-install.md](https://github.com/JasmyLab-JANCTION/janction-render/blob/main/llms-install.md). Grok Build (Cursor) project rule (when to use it, preview-first flow): [integrations/cursor](https://github.com/JasmyLab-JANCTION/janction-render/tree/main/integrations/cursor) |
 | Claude Desktop and other stdio-only clients (npm) | `{"mcpServers": {"janction-render": {"command": "npx", "args": ["-y", "janction-render"]}}}`: the npm package [janction-render](https://www.npmjs.com/package/janction-render) bridges stdio to the URL above with OAuth (`--key jr_...` for a key you have, `--local` for the Python stdio server through uv). Claude Code: `claude mcp add janction-render -- npx -y janction-render` |
 
 Remote tools take `scene_script` (bpy code as text), `scene_url` (an https link to a `.blend`, `.py` or a 3D file, or a link
@@ -452,7 +452,7 @@ As of 2026-10-26 (the current values are always at https://render.janction.jp/fa
 - Guides: [render farm for agents](https://render.janction.jp/blender-render-farm) · [without a GPU](https://render.janction.jp/render-blender-without-gpu) ·
   [Cycles is slow on my MacBook](https://render.janction.jp/blender-slow-on-macbook) ·
   [Claude](https://render.janction.jp/claude-blender) · [ChatGPT](https://render.janction.jp/chatgpt-blender) · [Claude Code](https://render.janction.jp/claude-code-blender) ·
-  [Codex](https://render.janction.jp/codex-blender) · [Cursor](https://render.janction.jp/cursor-blender) · [bpy scripts](https://render.janction.jp/bpy-script-cloud-gpu) ·
+  [Codex](https://render.janction.jp/codex-blender) · [Grok Build (Cursor)](https://render.janction.jp/cursor-blender) · [bpy scripts](https://render.janction.jp/bpy-script-cloud-gpu) ·
   [API](https://render.janction.jp/blender-render-api) · [compare](https://render.janction.jp/compare) · [products](https://render.janction.jp/products) · 日本語は `/ja/`
 - Status: https://render.janction.jp/status · Security and retention: https://render.janction.jp/security · What's New: https://render.janction.jp/changelog
 

@@ -59,7 +59,9 @@ def estimate_brief(e: dict[str, Any] | None) -> dict[str, Any] | None:
             # 見積もりに欄を足したら tests/test_mcp_reply_fields_1127.py が落ちる（ここに足すか、足さない理由を書く）
             "missing_assets", "missing_files_check", "import_seconds", "import_note", "retention", "workers_gated",
             # 11/29 待ちが長いときの優先の案内（受付の旗 JR_PRIORITY。待ちが短い・旗が OFF なら無い）
-            "priority_offer")
+            "priority_offer",
+            # 12/11 通常と速い方の完成の見込み・総額・希望の時刻に間に合うか（受付の旗 JR_DELIVER_BY。OFF なら無い）
+            "deliver_by")
     return {k: e[k] for k in keep if e.get(k) is not None}
 
 
@@ -546,6 +548,9 @@ def _human_ja(est: dict[str, Any]) -> str:
     """見積もりの所要時間を日本語で: wall_seconds があれば「約 13 分 56 秒」、無ければ英語の human（about 20 minutes）を訳す。"""
     import re
     human = str(est.get("human") or "")
+    if human.startswith("nothing to render"):
+        # 12/10: 描き終えたコマを写すだけのとき（frame_retry.estimate_frames）。英語のまま日本語の文に混ぜない
+        return "描くコマは無く、写して仕上げるだけ"
     m = re.search(r"(\d+)\s*(second|minute|hour)", human)
     if m:
         unit = {"second": "秒", "minute": "分", "hour": "時間"}[m.group(2)]
@@ -829,6 +834,8 @@ def brief(j: dict[str, Any]) -> dict[str, Any]:
                                               for a in f["alternatives"]]
     if j.get("delivery"):
         out["delivery"] = j["delivery"]          # 失敗した仕上げで渡せた分と渡せなかった分（10/20）
+    if j.get("deliver_by"):
+        out["deliver_by"] = j["deliver_by"]      # 12/11 速い仕事の目標の時刻・間に合ったか・戻した上乗せ（受付の旗 JR_DELIVER_BY）
     if j.get("delivery_report"):
         # 納品の点検（11/5、受付の旗 JR_DELIVERY_REPORT）: 判定（deliverable / check / problem）と短い理由。全体は report.json
         out["delivery_report"] = {k: v for k, v in j["delivery_report"].items()

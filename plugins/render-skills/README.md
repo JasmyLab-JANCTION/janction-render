@@ -32,7 +32,7 @@ Claude Code:
 /plugin install janction-render-skills@janction-render
 ```
 
-Codex, Cursor, Gemini CLI and the other agents the [skills CLI](https://github.com/vercel-labs/skills) supports:
+Codex, Grok Build (Cursor), Gemini CLI and the other agents the [skills CLI](https://github.com/vercel-labs/skills) supports:
 
 ```
 npx skills add JasmyLab-JANCTION/janction-render

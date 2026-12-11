@@ -916,7 +916,8 @@ def render_estimate(scene_id: Annotated[str, D("scene_id", "")] = "",
                     test: Annotated[str, D("test", "")] = "",
                     test_frames: Annotated[int, D("test_frames", 0)] = 0,
                     priority: Annotated[bool, D("priority", False)] = False,
-                    gltf_variant: Annotated[str, D("gltf_variant", "")] = "") -> str:
+                    gltf_variant: Annotated[str, D("gltf_variant", "")] = "",
+                    complete_by: Annotated[str, D("complete_by", "")] = "") -> str:
     """Estimate how long a render will take BEFORE starting it (no GPU time used): GPU seconds, queue wait,
     wall-clock time as a human-readable string ('about 3 minutes'), and whether it fits the free time left and
     the size limits. kind is 'final' (frame_start..frame_end at width x height, samples) or 'preview' (frames
@@ -933,6 +934,7 @@ def render_estimate(scene_id: Annotated[str, D("scene_id", "")] = "",
             params.update(mcp_common.auto_samples_body(auto_samples, probe_frame))     # 11/5 旗 JR_AUTO_SAMPLES
             params.update(mcp_common.final_test_body(test, test_frames))           # 11/9 旗 JR_FINAL_TEST（空なら何も足さない）
             params.update(mcp_common.opt_in_values(priority=(True if priority else None)))     # 11/28 旗 JR_PRIORITY
+            params.update(mcp_common.opt_in_values(complete_by=complete_by or None))          # 12/11 旗 JR_DELIVER_BY
         params.update(mcp_common.opt_in_values(gltf_variant=gltf_variant or None))             # 12/4 旗 JR_GLTF_VARIANTS
         # 11/9 settings='scene'（旗 JR_SCENE_SETTINGS）: 既定値のままの欄を外す。シーンを読んでいなければ受付が断るので、読んでからもう一度
         params = mcp_common.with_scene_settings(params, mcp_common.scene_settings_mode(settings))
@@ -1378,7 +1380,7 @@ def render_info() -> str:
                # 10/23: /v1/me を丸ごと載せない（約 27 KB、Webhook の署名の秘密・決済のリンクまでエージェントの記録に出ていた）
                "key": mcp_common.key_view(me), "downloads_go_to": str(_out_root()), "final_videos_go_to": mcp_common.deliver_dir(),
                "first_call": f"render_preview(scene_url='{SAMPLE_URL}', environment='compare') confirms the connection in a few seconds",
-               "remote_mcp": f"{c.server}/mcp (Streamable HTTP; for Claude.ai, ChatGPT, Cursor: add this URL as a connector)"})
+               "remote_mcp": f"{c.server}/mcp (Streamable HTTP; for Claude.ai, ChatGPT, Grok Build: add this URL as a connector)"})
 
 
 if ui_enabled():
@@ -1396,6 +1398,83 @@ tooldocs.apply(mcp, "stdio")
 _prompts.register(mcp, remote=False)
 # 旗つきの引数（11/5、mcp_common.OPT_IN）の一覧の仕上げ: OFF の引数は残さず、ON の引数で説明の無いものに説明を付ける
 mcp_common.apply_opt_in_schema(mcp)
+
+
+# 12/10 After Effects のコンポを、この PC の After Effects で描いて JANCTION Encode に送る（ae_local.py、docs/132 の 18 節）。
+# Encode の一般公開まで、JANCTION_ENCODE_TOOLS=1 のときだけ載せる
+def video_from_after_effects(project_path: Annotated[str, Field(description="Full path of the After Effects project (.aep) on this computer.")],
+                             comp: Annotated[str, Field(description="Composition name. Empty: the only composition in the render queue; otherwise the reply lists them.")] = "",
+                             format: Annotated[str, Field(description="mp4_h264 (default), mov_prores, webm_vp9, png_sequence ...")] = "mp4_h264",
+                             background: Annotated[str, Field(description="black, white or #rrggbb: needed when the comp is transparent and the format cannot keep it.")] = "",
+                             start_frame: Annotated[Optional[int], Field(description="First frame to render (default: the work area).")] = None,
+                             end_frame: Annotated[Optional[int], Field(description="Last frame to render.")] = None,
+                             estimate_id: Annotated[str, Field(description="Only after the user approved the price: the estimate_id from the earlier reply. Starts the conversion.")] = "",
+                             fonts_confirmed: Annotated[bool, Field(description="Only when the user has checked in After Effects that the fonts reported missing are installed. Never set it on your own.")] = False) -> str:
+    """Render an After Effects composition with the After Effects installed on THIS computer (aerender, the user's own licence),
+    send the PNG frames to JANCTION Encode and get the price of the video. Rendering happens here, never on the service.
+    Call it, then call it again with the same arguments while state is 'running' (rendering can take minutes).
+    When state is 'ready', tell the user the price (estimate.max_charge_yen) and ask; nothing is charged before that.
+    After a clear yes, call again with estimate_id to convert; the reply has job_id, then the files are saved locally."""
+    import importlib
+    try:   # 内部のリポだけにある（公開版には写さない。cli._ae_local と同じ理由）
+        ae_local = importlib.import_module("janction_render.ae_local")
+    except ImportError:
+        return _j({"ok": False, "error": "not_available", "detail": "this build of janction-render has no After Effects tool"})
+    if not os.path.isfile(project_path):
+        return _j({"ok": False, "error": "project_not_found", "detail": f"{project_path} does not exist"})
+    key = ae_local.run_key(project_path, comp, format, background, "", start_frame, end_frame) + ("-fc" if fonts_confirmed else "")
+    if estimate_id:
+        cur = ae_local.peek(key) or {}
+        res = cur.get("result") or {}
+        if cur.get("state") != "ready" or (res.get("estimate") or {}).get("estimate_id") != estimate_id:
+            return _j({"ok": False, "error": "estimate_unknown", "detail": "call without estimate_id first and use the estimate_id it returns"})
+        c = _client()
+        job = ae_local.start_job(c, res["input_id"], res["outputs"], estimate_id)
+        ae_local.forget(key)
+        out = str(_out_root() / "encode" / job["job_id"])
+        threading.Thread(target=ae_local.wait_and_download, args=(c, job["job_id"], out), daemon=True).start()
+        return _j({"ok": True, "job_id": job["job_id"], "status": job.get("status"), "max_charge_yen": job.get("max_charge_yen"),
+                   "saving_to": out, "next": "the files are saved to saving_to when the job is done"})
+    kw = {"project": project_path, "comp": comp, "fmt": format, "background": background, "start": start_frame, "end": end_frame,
+          "fonts_confirmed": bool(fonts_confirmed)}
+    cur = ae_local.background_prepare(_client, key, kw)
+    if cur["state"] == "failed":
+        ae_local.forget(key)
+    return _j(cur)
+
+
+# 12/10 要件 15 節の ae_preview（docs/132 の 28 節）: 数コマだけこの PC の After Effects で描いて見せる。何も送らない・請求しない
+def ae_preview(project_path: Annotated[str, Field(description="Full path of the After Effects project (.aep) on this computer.")],
+               comp: Annotated[str, Field(description="Composition name. Empty: the only composition in the render queue; otherwise the reply lists them.")] = "",
+               frames: Annotated[str, Field(description="Frame numbers such as '0,45,89' (at most 12). Empty: first, middle and last frame of the work area.")] = "",
+               max_side: Annotated[int, Field(description="Longest side in pixels of the images to look at (rendered at full size, then shrunk).")] = 960,
+               fonts_confirmed: Annotated[bool, Field(description="Only when the user has checked in After Effects that the fonts reported missing are installed. Never set it on your own.")] = False) -> str:
+    """Preview an After Effects composition: render a few frames with the After Effects installed on THIS computer (aerender, the
+    user's own licence) and return the image paths with what the project needs (fonts, footage, plug-in effects). It refuses before
+    rendering when fonts or footage are missing, instead of rendering with substitutes. Nothing is sent to the service and nothing is
+    charged. Call it again with the same arguments while state is 'running'. When 'ready', show result.images to the user; if they
+    look right, ae_render renders every frame and gets the price."""
+    import importlib
+    try:   # 内部のリポだけにある（公開版には写さない。cli._ae_local と同じ理由）
+        ae_local = importlib.import_module("janction_render.ae_local")
+    except ImportError:
+        return _j({"ok": False, "error": "not_available", "detail": "this build of janction-render has no After Effects tool"})
+    if not os.path.isfile(project_path):
+        return _j({"ok": False, "error": "project_not_found", "detail": f"{project_path} does not exist"})
+    key = ae_local.preview_key(project_path, comp, frames, int(max_side), bool(fonts_confirmed))
+    kw = {"project": project_path, "comp": comp, "frames": frames, "max_side": int(max_side), "fonts_confirmed": bool(fonts_confirmed),
+          "work": str(_out_root() / "after-effects-preview" / key)}
+    cur = ae_local.background_preview(key, kw)
+    if cur["state"] != "running":
+        ae_local.forget(key)       # 結果は返したので、次に同じ引数で呼べば描き直す（After Effects で直した後の見直し）
+    return _j(cur)
+
+
+if os.environ.get("JANCTION_ENCODE_TOOLS", "").strip() == "1":
+    mcp.tool(annotations=_ann(WRITE, "Video from After Effects"))(video_from_after_effects)
+    # 要件 15 節の名前（同じ関数。値段を見せて、承認の estimate_id が来てから始める）
+    mcp.tool(name="ae_render", annotations=_ann(WRITE, "Render After Effects here and convert"))(video_from_after_effects)
+    mcp.tool(annotations=_ann(STORE, "Preview After Effects frames here"))(ae_preview)
 
 
 def main() -> None:

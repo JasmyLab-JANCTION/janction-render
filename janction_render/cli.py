@@ -42,7 +42,7 @@ No local GPU or Blender needed; a free key with free GPU time is created on firs
   janction-render turntable model.glb                    a 360-degree turntable MP4 in one command
   janction-render shots model.glb --transparent          four product shots (PNG) in one command
   janction-render balance                                free GPU time and credit left on this key
-  janction-render connect                                let Claude Code, Codex, Cursor ... call it over MCP
+  janction-render connect                                let Claude Code, Codex, Grok Build ... call it over MCP
   janction-render init                                   tell the coding agents of this project how to render
 
 Without installing: uvx janction-render try    All commands: janction-render --help
@@ -370,7 +370,8 @@ def _move_preset_args(s: argparse.ArgumentParser) -> None:
                         "scan (a phone scan to a video: subject only, full-turn preview, an arc for the final)")
     s.add_argument("--camera-move", choices=CAMERA_MOVE_CHOICES, default=None,
                    help="a camera move made by the service instead of a full turn: arc (80 degrees around the subject), "
-                        "push_in, pull_back or rise (48 frames unless --frames)")
+                        "push_in, pull_back or rise (48 frames; with --frames the move ends on the last frame given, so --frames 1-24 is a "
+                        "whole 24-frame move)")
     s.add_argument("--camera-angle", type=float, default=None,
                    help="with --camera-move: the center of the move in degrees (0 = front; the labels of a --full-turn sheet)")
 
@@ -426,6 +427,11 @@ def _scene_args(s: argparse.ArgumentParser, final: bool) -> None:
                         "outside the boxes are listed and marked in compare_outside.png")
     s.add_argument("--file-outputs", action="store_true",
                    help="also return what the compositor's File Output nodes write for each frame (PNG / OpenEXR; Blender 5.0, 5.2 and 5.3)")
+    # 12/11 MCP の deliver・作業台の「縦の動画も」と同じ（受付の旗 JR_SOCIAL_EXPORT）。CLI だけ無かった
+    s.add_argument("--deliver", action="append", choices=("vertical", "square", "x"), default=None, metavar="KIND",
+                   help="also make a video for posting from the rendered frames, at no extra GPU time: vertical (1080x1920 for "
+                        "Reels, Shorts and TikTok), square (1080x1080) or x (fits X); repeat for more. The subject stays whole: "
+                        "cropped around it when it fits, otherwise the whole frame on a blurred fill")
     # 12/7 受付の旗 JR_FRAME_NAMES（MCP の frame_names と同じ）。付けたときだけ送る
     s.add_argument("--frame-names", default=None, metavar="PATTERN",
                    help="deliver the frames under these names and folders, like Blender's output path: "
@@ -458,6 +464,8 @@ def _scene_options(args: argparse.Namespace) -> dict[str, Any]:
         out["compare_allow"] = allow[:8]
     if getattr(args, "file_outputs", False):
         out["file_outputs"] = True
+    if getattr(args, "deliver", None):
+        out["deliver"] = list(dict.fromkeys(args.deliver))     # 12/11 SNS 向けの動画（縦・正方形・X）
     if getattr(args, "frame_names_start", None) is not None and not getattr(args, "frame_names", None):
         raise SystemExit("--frame-names-start goes with --frame-names (the name pattern, e.g. Cut_012/BG/C012_BG_####)")
     if getattr(args, "frame_names", None):
@@ -785,13 +793,29 @@ def cmd_render(c: Client, args: argparse.Namespace) -> int:
         print(_failed(j))
         return 1
     out = Path(args.out) if args.out else Path("render_out") / safe_name(j["job_id"])
+    j = _wait_deliver(c, j)
     paths = c.download(j["job_id"], out, on_progress=_say_err)
     dr = _delivery_check(c, j)
+    dl = j.get("deliver") if isinstance(j.get("deliver"), dict) else None
     print(_j({"job_id": j["job_id"], "scene_id": sid, "files": [str(p) for p in paths],
               "warnings": j.get("warnings") or [], "gpu_seconds": j["gpu_seconds"], "device": j["device"],
-              "expires_at": j["expires_at"], **({"delivery_report": dr} if dr else {})}))
+              "expires_at": j["expires_at"], **({"delivery_report": dr} if dr else {}),
+              **({"deliver": dl} if dl else {})}))
+    if dl and dl.get("tell_user"):
+        print(dl["tell_user"], file=sys.stderr)
     _suggest_next(c, j["job_id"])
     return 0
+
+
+def _wait_deliver(c: Client, j: dict[str, Any], waits: int = 30, pause: float = 2.0) -> dict[str, Any]:
+    """12/11 --deliver: 縦・正方形・X 向けの動画は描き終えた後にコマから作る。できるまで少し待ってから受け取る（待たないと取りこぼす）。"""
+    for _ in range(waits):
+        dl = j.get("deliver")
+        if not isinstance(dl, dict) or dl.get("status") != "waiting":
+            return j
+        time.sleep(pause)
+        j = c.job(j["job_id"])
+    return j
 
 
 _CLI_FLAGS = {"samples": "--samples", "engine": "--engine", "fps": "--fps", "output": "--output", "camera": "--camera"}
@@ -1134,6 +1158,8 @@ def cmd_estimate(c: Client, args: argparse.Namespace) -> int:
         body.update({"kind": "final", "frame_start": fs, "frame_end": fe})
     if getattr(args, "priority", False) and not args.preview:
         body["priority"] = True              # 11/29 優先レーンの値段で見積もる
+    if getattr(args, "complete_by", None) and not args.preview:
+        body["complete_by"] = args.complete_by    # 12/11 受付の旗 JR_DELIVER_BY: 間に合うか（通常と速い方を比べる）。OFF の受付は読まない
     if scene:
         est = _with_scene_read(c, sid, args, lambda: c.estimate(sid, **body))
         _say_scene_settings(est)
@@ -1152,6 +1178,15 @@ def cmd_estimate(c: Client, args: argparse.Namespace) -> int:
         print(f"to render at this estimate: janction-render render ... --estimate-id {est['estimate_id']} "
               "(same settings; valid for 1 hour)",
               file=sys.stderr)
+    dl = est.get("deliver_by") or {}
+    if dl.get("ask_user"):
+        # 12/11 受付の旗 JR_DELIVER_BY: 速い方が本当に短くなるときだけ（同じ画質・遅れたら追加の分は戻る）
+        print(dl["ask_user"] + " (faster: add --priority)", file=sys.stderr)
+    elif dl.get("complete_by"):
+        print(f"by {dl['complete_by']}: " + ("the normal render is expected to make it" if dl.get("recommended_tier") == "standard"
+                                            and dl.get("deadline_feasible") else
+                                            "neither option is expected to make it" if not dl.get("deadline_feasible") else
+                                            "only the faster render (--priority) is expected to make it"), file=sys.stderr)
     print(_j({"scene_id": sid, **est}))
     if args.max_yen is not None and cost.get("within_max_yen") is False:
         print(f"over budget: this job may hold {cost.get('reserved_yen')} JPY, above --max-yen {args.max_yen}", file=sys.stderr)
@@ -1299,7 +1334,7 @@ def cmd_init(c: Client, args: argparse.Namespace) -> int:
     if args.dry_run:
         print("(dry run: nothing was written)")
     else:
-        print("Coding agents in this project (Claude Code, Codex, Cursor, Copilot, Gemini CLI ...) now know when and how to "
+        print("Coding agents in this project (Claude Code, Codex, Grok Build, Copilot, Gemini CLI ...) now know when and how to "
               "render with JANCTION Render. Claude Code asks once to trust the server in .mcp.json.")
     return 0
 
@@ -1357,8 +1392,92 @@ def cmd_try(c: Client, args: argparse.Namespace) -> int:
     print("next:\n"
           "  janction-render preview my_scene.blend                 (a .blend, a bpy script, or a .glb / .fbx / .usd / .obj file)\n"
           "  janction-render render my_scene.blend --frames 1-48 --output mp4 --wait\n"
-          "  janction-render connect                                (let Claude Code, Codex, Cursor ... render for you)")
+          "  janction-render connect                                (let Claude Code, Codex, Grok Build ... render for you)")
     return 0
+
+
+def _ae_local():
+    """ae_local.py（と encode/aep.py）は Encode の一般公開まで内部のリポだけにある（公開リポ・PyPI には写さない）。
+    公開版の cli.py が取り込みで落ちないよう、使うときにだけ読み、無ければ None。公開するときは export_public.ps1 に足して、ここを素の import に戻す"""
+    import importlib
+    try:
+        return importlib.import_module("janction_render.ae_local")
+    except ImportError:
+        return None
+
+
+def _ae_fail(exc: Any) -> int:
+    print(f"error: {exc.detail}", file=sys.stderr)
+    if exc.hint:
+        print(exc.hint, file=sys.stderr)
+    print(_j(exc.as_dict()))
+    return 2
+
+
+def _ae_say_warnings(warnings: list[dict[str, Any]]) -> None:
+    for w in warnings or []:
+        print(f"note ({w.get('code')}): {w.get('detail')}", file=sys.stderr)
+
+
+def cmd_ae_preview(c: Client, args: argparse.Namespace) -> int:
+    """12/10 要件 15 節の ae_preview: 数コマ（既定は最初・真ん中・最後）だけ、この PC の After Effects で描いて、縮めた画像の場所と
+    検査の注意を出す。フォント・素材が足りなければ描かずに断る。何も送らない・請求しない（docs/132 の 28 節）。"""
+    ae_local = _ae_local()
+    if ae_local is None:
+        print("error: ae-preview is not in this build of janction-render", file=sys.stderr)
+        return 2
+    try:
+        res = ae_local.preview(args.project, args.comp or "", frames=args.frames, max_side=args.max_side, work=args.out,
+                               om_template=args.om_template, rs_template=args.rs_template, fonts_confirmed=args.fonts_confirmed,
+                               say=lambda s: print(s, file=sys.stderr))
+    except ae_local.AeLocalError as exc:
+        return _ae_fail(exc)
+    _ae_say_warnings(res["warnings"])
+    print(f"{len(res['images'])} preview frame(s) of {res['comp']['name']} rendered on this computer; nothing was sent or charged", file=sys.stderr)
+    print(_j(res))
+    return 0
+
+
+def cmd_encode_ae(c: Client, args: argparse.Namespace) -> int:
+    """12/10 After Effects のコンポを、この PC の After Effects（aerender）で描いて Encode に送る（ae_local.py）。ae-render は同じ物の別名
+    （要件 15 節の名前）。値段を出したら止まる: --max-yen を超えれば 5 で終わる。端末なら y/N を聞き、--yes ならそのまま、その値段の
+    上限で始めて受け取る（retry と同じ承認の形）。"""
+    ae_local = _ae_local()
+    if ae_local is None:
+        print(f"error: {args.cmd} is not in this build of janction-render", file=sys.stderr)
+        return 2
+    try:
+        res = ae_local.prepare(c, args.project, args.comp or "", fmt=args.format, background=args.background or "", scale=args.scale or "",
+                               quality=args.quality or "", start=args.start, end=args.end, om_template=args.om_template,
+                               fonts_confirmed=args.fonts_confirmed, say=lambda s: print(s, file=sys.stderr))
+    except ae_local.AeLocalError as exc:
+        return _ae_fail(exc)
+    _ae_say_warnings(res.get("project_warnings") or [])
+    est = res["estimate"]
+    print(f"{res['frames']} frames of {res['comp']['name']} sent; up to {est.get('max_charge_yen')} JPY "
+          f"(about {est.get('estimated_yen')} JPY, {est.get('estimated_seconds')} s)", file=sys.stderr)
+    summary = {k: res[k] for k in ("input_id", "frames", "outputs")} | {"estimate_id": est.get("estimate_id"), "max_charge_yen": est.get("max_charge_yen")}
+    if args.max_yen is not None and est.get("max_charge_yen") is not None and float(est["max_charge_yen"]) > args.max_yen:
+        print(f"over budget: this conversion may charge up to {est.get('max_charge_yen')} JPY, above --max-yen {args.max_yen}; nothing was started",
+              file=sys.stderr)
+        print(_j(summary))
+        return 5
+    if not args.yes:
+        ok = _ask_yes(f"convert it for up to {est.get('max_charge_yen')} JPY? [y/N] ")
+        if ok is None:
+            print(_j(summary))
+            print("nothing is charged yet; run the same command with --yes to convert it (After Effects renders the frames again; "
+                  "the same frames are not uploaded twice)", file=sys.stderr)
+            return 0
+        if not ok:
+            print("nothing was started", file=sys.stderr)
+            print(_j(summary))
+            return 1
+    job = ae_local.start_job(c, res["input_id"], res["outputs"], est["estimate_id"])
+    out = args.out or str(Path(res["work"]) / "out")
+    done = ae_local.wait_and_download(c, job["job_id"], out, say=lambda s: print(s, file=sys.stderr))
+    print(_j({k: done.get(k) for k in ("job_id", "status", "charged_yen", "saved", "error")}))
+    return 0 if done.get("status") == "done" else 1
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -1506,6 +1625,8 @@ def build_parser() -> argparse.ArgumentParser:
                         "not given here")
     s.add_argument("--max-yen", type=int, default=None, help="exit with code 5 when the job could cost more than this (JPY)")
     s.add_argument("--priority", action="store_true", help=PRIORITY_HELP)
+    s.add_argument("--complete-by", default=None, metavar="TIME",
+                   help="when you need it, e.g. 2026-12-11T11:00:00+09:00: compares the normal and the faster render against it")
     _asset_root_arg(s)
     s.set_defaults(fn=cmd_estimate)
 
@@ -1516,6 +1637,37 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--with-key-stdin", action="store_true", help="read the key from standard input")
     s.add_argument("--new", action="store_true", help="do not ask; use the saved key or create a new free key")
     s.set_defaults(fn=cmd_login)
+
+    # 12/10 一覧に出さない（Encode の一般公開まで）。docs/132 の 18 節。ae-render は要件 15 節の名前の別名（28 節）
+    s = sub.add_parser("encode-ae", aliases=["ae-render"])
+    s.add_argument("project", help="the .aep file")
+    s.add_argument("--comp", default=None, help="composition name (default: the only one in the render queue)")
+    s.add_argument("--format", default="mp4_h264")
+    s.add_argument("--background", default=None, help="black, white or #rrggbb, for a transparent comp in a format without transparency")
+    s.add_argument("--scale", default=None)
+    s.add_argument("--quality", default=None)
+    s.add_argument("--start", type=int, default=None, help="first frame to render")
+    s.add_argument("--end", type=int, default=None, help="last frame to render")
+    s.add_argument("--om-template", default="PNG Sequence", help="After Effects output module template that writes PNG")
+    s.add_argument("--out", default=None)
+    s.add_argument("--yes", action="store_true", help="start the conversion at the price shown, then download it")
+    s.add_argument("--max-yen", type=int, default=None, help="exit with code 5, without starting, when it could cost more than this (JPY)")
+    s.add_argument("--fonts-confirmed", action="store_true",
+                   help="only after checking in After Effects: render although some fonts were not found in this computer's font folders")
+    s.set_defaults(fn=cmd_encode_ae)
+
+    # 12/10 一覧に出さない。要件 15 節の ae_preview（docs/132 の 28 節）: 数コマだけ、この PC で描く。何も送らない
+    s = sub.add_parser("ae-preview")
+    s.add_argument("project", help="the .aep file")
+    s.add_argument("--comp", default=None, help="composition name (default: the only one in the render queue)")
+    s.add_argument("--frames", default=None, help="frame numbers, e.g. 0,45,89 (default: first, middle and last of the work area)")
+    s.add_argument("--max-side", type=int, default=960, help="longest side of the images to look at (rendered at full size, then shrunk)")
+    s.add_argument("--om-template", default="PNG Sequence", help="After Effects output module template that writes PNG")
+    s.add_argument("--rs-template", default="Best Settings", help="After Effects render settings template")
+    s.add_argument("--fonts-confirmed", action="store_true",
+                   help="only after checking in After Effects: render although some fonts were not found in this computer's font folders")
+    s.add_argument("--out", default=None, help="folder for the images")
+    s.set_defaults(fn=cmd_ae_preview)
 
     s = sub.add_parser("status")
     s.add_argument("job")
@@ -1618,14 +1770,14 @@ def build_parser() -> argparse.ArgumentParser:
     _asset_root_arg(s)
     s.set_defaults(fn=cmd_shots, scene_id=None)
 
-    s = sub.add_parser("connect", help="connect your AI apps (Claude Code, Codex, Gemini CLI, Cursor, Windsurf, VS Code) to JANCTION Render")
+    s = sub.add_parser("connect", help="connect your AI apps (Claude Code, Codex, Gemini CLI, Grok Build (Cursor), Windsurf, VS Code) to JANCTION Render")
     s.add_argument("client", nargs="?", default="", help="claude-code, codex, gemini, qwen, kimi, opencode, copilot, cursor, windsurf, vscode or all (empty: list only)")
     s.add_argument("--yes", action="store_true", help="needed with 'all'")
     s.set_defaults(fn=cmd_connect)
 
     s = sub.add_parser("init", help="tell the coding agents of this project when and how to render (AGENTS.md, .mcp.json, ...)")
     s.add_argument("--dir", default=".", help="project folder (default: here)")
-    for name, what in (("cursor", ".cursor/mcp.json and a Cursor rule"), ("vscode", ".vscode/mcp.json"), ("claude", "CLAUDE.md")):
+    for name, what in (("cursor", ".cursor/mcp.json and a Grok Build (Cursor) rule"), ("vscode", ".vscode/mcp.json"), ("claude", "CLAUDE.md")):
         s.add_argument(f"--{name}", action="store_true", help=f"also write {what} (default: only when it already exists)")
         s.add_argument(f"--no-{name}", action="store_true", help=f"never write {what}")
     s.add_argument("--dry-run", action="store_true", help="show what would change without writing")

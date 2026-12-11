@@ -28,7 +28,7 @@ curl -X POST https://render.janction.jp/v1/keys
 | 只支持 stdio 的客户端 | `{"command": "npx", "args": ["-y", "janction-render"], "env": {"JANCTION_RENDER_API_KEY": "jr_…"}}` |
 | 扣子（Coze）、Dify 等没有 MCP 的平台 | 导入 OpenAPI `https://render.janction.jp/openapi-actions.json`，认证用 API Key（请求头 `X-API-Key`） |
 
-Claude、ChatGPT、Claude Code、Codex、Cursor、VS Code 等见 [README.md](README.md)。
+Claude、ChatGPT、Claude Code、Codex、Grok Build（原 Cursor）、VS Code 等见 [README.md](README.md)。
 
 ## 命令行
 

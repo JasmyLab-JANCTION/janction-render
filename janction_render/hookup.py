@@ -159,7 +159,7 @@ def clients(server: Optional[str] = None, home: Optional[Path] = None,
                     "steps": [[exe_path, *a] for a in steps], "fallback": [exe_path, *fallback] if fallback else None,
                     "argv": [exe_path, *steps[-1]], "show": " && ".join(" ".join([exe, *a]) for a in steps)})
     for key, label, cfg, top, entry in (
-        ("cursor", "Cursor", home / ".cursor" / "mcp.json", "mcpServers", {"url": mcp_url(server, "cli-cursor")}),
+        ("cursor", "Grok Build (Cursor)", home / ".cursor" / "mcp.json", "mcpServers", {"url": mcp_url(server, "cli-cursor")}),
         ("kimi", "Kimi Code", Path(os.environ.get("KIMI_CODE_HOME") or (home / ".kimi-code")) / "mcp.json", "mcpServers",
          {"url": mcp_url(server, "cli-kimi")}),
         ("opencode", "OpenCode", _opencode_config(home), "mcp", {"type": "remote", "url": mcp_url(server, "cli-opencode")}),

@@ -905,6 +905,8 @@ OPT_IN: tuple[tuple[str, str, str, str], ...] = (
     # 11/28 優先レーン（受付の旗 JR_PRIORITY、server/priority.py）。道具の説明には足さない（引数の説明だけ）
     ("JR_PRIORITY", "render_final", "priority", ""),
     ("JR_PRIORITY", "render_estimate", "priority", ""),
+    # 12/11 いつまでに要るか（受付の旗 JR_DELIVER_BY、server/deliver_by.py）。見積もりだけ
+    ("JR_DELIVER_BY", "render_estimate", "complete_by", ""),
     # 11/12 静止画の一部だけ描き直す（受付の旗 JR_REGION_RENDER、jobs._region）。道具の説明には足さない（引数の説明だけ）
     ("JR_REGION_RENDER", "render_final", "region", ""),
     ("JR_REGION_RENDER", "render_final", "region_of", ""),
@@ -964,7 +966,8 @@ OPT_IN_PARAM_DOCS: dict[str, str] = {
                       "the user accepts that; use the same value for the final as for the preview."),
     "camera_move": ("A camera move made by the service instead of the full turn of orbit: 'arc' (sweeps 80 degrees around the "
                     "subject), 'push_in' (moves closer), 'pull_back' (starts close and reveals the whole), 'rise' (from low to "
-                    "looking down). It eases in and out over orbit_frames frames (48 when left out); orbit_elevation, "
+                    "looking down). It eases in and out over orbit_frames frames; left out, it ends on frame_end of render_final (or the "
+                    "last of a preview's frames), or lasts 48 frames when no frames are given; orbit_elevation, "
                     "orbit_distance and orbit_target apply. The preview shows the start, two frames between and the end. Use "
                     "the same values for the final."),
     "camera_angle": ("With camera_move: the direction the move is centred on, in degrees (0 = front, counter-clockwise seen "
@@ -999,6 +1002,9 @@ OPT_IN_PARAM_DOCS: dict[str, str] = {
                     "spaces). Use the same value for the preview and the final."),
     "priority": ("final only: True renders ahead of other paid finals on a GPU it does not share with other jobs, at a higher price "
                  "per GPU-second (render_estimate with priority=True shows it); free credit is not used. Ask the user before using it."),
+    "complete_by": ("final only: when the user needs the render, as an ISO 8601 time with a time zone (e.g. "
+                    "'2026-12-11T11:00:00+09:00'). deliver_by in the reply compares the normal render and the faster one "
+                    "(priority=True) against it and recommends the cheaper one that makes it. Nothing is rendered."),
     "frame_names": ("How the frames are named and foldered on delivery, like Blender's output path: folders separated by '/', "
                     "then the file name with '#' for the frame number (as many '#' as digits), e.g. 'Cut_012/BG/C012_BG_####' "
                     "gives Cut_012/BG/C012_BG_0001.png. Without '#' a 4-digit number goes at the end; the extension stays the "

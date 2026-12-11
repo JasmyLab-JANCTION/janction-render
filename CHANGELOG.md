@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.360 - 2026-12-11
+
+- Camera moves (`camera_move`) without `orbit_frames` now end on the last frame you render: a final's `frame_end`, or the last of a preview's `frames`. Before, the move always lasted 48 frames, so `--frames 1-24` showed only the first half. With no frames given it is still 48. Long finals split into parts keep the whole move.
+- CLI: `render --deliver vertical|square|x` (repeat for more) adds the social cuts, as MCP and the studio already could. The CLI waits for them before downloading.
+- When a script stops on a file that was not sent, the fix names the option of each entry point: `assets` on the local MCP, `asset_urls` on the hosted MCP, `--asset` on the CLI.
+- The check that the camera sees the objects measured cameras placed by a script at the origin and could warn that the camera sees nothing. It now measures after the scene is updated.
+- Studio: for 360° and 4 angles the lighting chip shows the studio light that is used, and choosing Unchanged keeps the scene's own world. Scene check notes are in Japanese on the Japanese page, a vertical video with blurred margins is labelled with how to avoid them, and the final's confirm dialog lists the vertical video and File Output images.
+
 ## 0.4.359 - 2026-12-09
 
 - Monthly plans add extra credit every month for the same fee: Basic 1,650 JPY (+10%), Standard 5,175 JPY (+15%) and Pro 18,000 JPY (+20%) of credit. Plan credit resets at each renewal as before, and subscribers get the new amount from their next renewal.
