@@ -134,7 +134,11 @@ Twelve balls in four rows: every ball bounces on every beat and the light runs o
 the bars, 1080x1920 at 30 FPS for a vertical post.
 
 ```python
-music = os.path.join(os.environ.get("JR_ASSETS_DIR", "."), "track.wav")
+try:
+    import jr_assets                         # on JANCTION Render: the files sent in assets
+    music = jr_assets.path("track.wav")
+except ImportError:                      # local Blender: the file next to the saved .blend
+    music = bpy.path.abspath("//track.wav")
 FPS = 30
 add_music(music, FPS)
 beats, bpm = find_beats(music)
@@ -205,7 +209,7 @@ hit frame stays sharp.
 
 Pass the same `fps` to `render_final` as the script used: for a script scene the service does not read the scene's
 FPS (its default is 24), and the keys sit on 30 FPS frames. The audio file travels in `assets` and arrives under
-`JR_ASSETS_DIR` with its own name.
+the service with its own name (`jr_assets.path(name)`).
 From claude.ai or Grok (the connector cannot read the user's files), the user drops the track on
 https://render.janction.jp/upload and you pass the link it gives in `asset_urls`, not `scene_url`; it arrives the same way.
 

@@ -150,7 +150,12 @@ import os
 c = bpy.data.objects.get("Cube")
 if c is not None and c.type == "MESH" and len(c.data.vertices) == 8:
     bpy.data.objects.remove(c, do_unlink=True)
-bpy.ops.import_scene.gltf(filepath=os.path.join(os.environ.get("JR_ASSETS_DIR", "."), "my_model.glb"))
+try:
+    import jr_assets                         # on JANCTION Render: the files sent in assets
+    model = jr_assets.path("my_model.glb")
+except ImportError:                      # local Blender: the file next to the saved .blend
+    model = bpy.path.abspath("//my_model.glb")
+bpy.ops.import_scene.gltf(filepath=model)
 subject = [o for o in bpy.context.selected_objects if o.type == "MESH"]
 ```
 
@@ -171,7 +176,7 @@ the user made, ask before changing its engine, lights or materials for this.
 
 Do not use `orbit` or `camera_move` here: the service's camera replaces the scene camera after the script runs, and
 the depth range measured in the script no longer fits it. Send the user's own model as a local path in `assets`; it
-arrives under `JR_ASSETS_DIR` with the same file name.
+arrives with the same file name (`jr_assets.path(name)`).
 
 Measured on the example: 1.0 GPU second per frame, 81 frames in 35 seconds for 6 JPY, plus 1 JPY for the 10-frame
 test.
