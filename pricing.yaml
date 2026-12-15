@@ -100,7 +100,7 @@ forbidden_patterns:
     why: "同上（日本語。「最大 500 円分のようこそクレジット」は可）"
   - pattern: '5,000 GPU[- ]秒|5,000 GPU-seconds'
     why: "500 円分＝5,000 GPU 秒は network の形"
-  - pattern: '\bfrom 500 JPY\b|500 円から'
+  - pattern: '\bfrom 500 JPY\b|(?<![0-9,])500 円から'
     why: "最低チャージ額は 100 円"
   - pattern: '\bminimum 500\b|最低 ?500 ?円|最低チャージ額?は ?500'
     why: "最低チャージ額は 100 円（10/29: MCP の billing の topup_yen の説明に残り、Glama がそれを写していた）"

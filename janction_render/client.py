@@ -439,6 +439,52 @@ def trace_blend_assets(blend: Path, asset_roots: Any = ()) -> tuple[list[tuple[s
     return found, missing
 
 
+def _library_blocks(blend: Path, depth: int = 8) -> list[tuple[Path, str, Optional[Path]]]:
+    """.blend のライブラリの一覧（LI の塊）を直に読む（12/14、BAT の trace.deps が途中で落ちたときの代わり）。
+    入れ子も親から順に（depth 段まで）。返すのは trace_blend の libs と同じ (ライブラリ, 親に書かれた道, 親の .blend。None はシーン)。
+    読めない .blend は飛ばす（その親の中の物は数えない）。"""
+    try:
+        from blender_asset_tracer import blendfile  # type: ignore
+    except Exception:  # noqa: BLE001
+        return []
+    scene = Path(blend).resolve()
+    out: list[tuple[Path, str, Optional[Path]]] = []
+    seen = {_norm(scene)}
+    todo: list[tuple[Path, int]] = [(scene, 0)]
+    while todo:
+        cur, level = todo.pop(0)
+        try:
+            bf = blendfile.open_cached(cur)
+            blocks = bf.find_blocks_from_code(b"LI")
+        except Exception:  # noqa: BLE001
+            continue
+        for blk in blocks:
+            raw = None
+            for field in (b"filepath", b"name"):          # 新しい .blend は filepath、古い（3.x）は name に道
+                try:
+                    raw = blk.get(field)
+                    break
+                except Exception:  # noqa: BLE001
+                    continue
+            if isinstance(raw, bytes):
+                raw = raw.split(b"\0", 1)[0].decode("utf-8", "replace")
+            ref = str(raw or "").strip()
+            if not ref:
+                continue
+            rel = ref[2:] if ref.startswith("//") else ref
+            rel = rel.replace("\\", "/")
+            lp = Path(rel) if Path(rel).is_absolute() and not ref.startswith("//") else (cur.parent / rel)
+            try:
+                lp = lp.resolve()
+            except Exception:  # noqa: BLE001
+                continue
+            out.append((lp, ref, None if cur == scene else cur))
+            if _norm(lp) not in seen and level + 1 < depth and lp.is_file():
+                seen.add(_norm(lp))
+                todo.append((lp, level + 1))
+    return out
+
+
 def _norm(p: Any) -> str:
     return os.path.normcase(os.path.normpath(str(p)))
 
@@ -451,7 +497,13 @@ def _under(path: Any, folder: Any) -> bool:
 def _mount_of(p: Path) -> Path:
     """p を含むいちばん深いマウント（ドライブ・UNC の共有・/mnt/nas や /Volumes/NAS など）。"""
     q = Path(os.path.abspath(str(p)))
-    while not os.path.ismount(str(q)) and q.parent != q:
+    while q.parent != q:
+        try:
+            if os.path.ismount(str(q)):
+                break
+        except OSError:
+            # 12/14: Windows の ismount は無いドライブ（D:\ など。制作所の Dropbox の道が残った .blend）で FileNotFoundError を出す
+            pass
         q = q.parent
     return q
 
@@ -579,7 +631,17 @@ def trace_blend(blend: Path, asset_roots: Any = ()) -> tuple[list[tuple[str, Pat
             # Blender 4.x 以降の圧縮 .blend は zstandard が無いと読めない（黙って素材なしで送っていた）
             missing.append("textures and caches could not be listed: this .blend is compressed; "
                            "pip install 'janction-render[blend]' (it brings zstandard)")
-        return found, missing, None
+            return found, missing, None
+        # 12/14: BAT が途中で落ちる .blend がある（Blender Studio の Sprite Fright のショット: リンクした .blend の中の
+        # ポインタで SegmentationFault）。今までは集めた物を捨てて素材なしで送り、35 本のライブラリが欠けて止まった。
+        # 落ちる前に集めた物は残し、ライブラリは .blend のライブラリの一覧（LI）から直に読んで足す（下で 1 本ずつ調べ直す）
+        known = {_norm(lp) for lp, _r, _par in libs}
+        for lp, ref, parent in _library_blocks(blend):
+            if _norm(lp) not in known:
+                known.add(_norm(lp))
+                libs.append((lp, ref, parent))
+        missing.append("some files of this .blend could not be listed (blender-asset-tracer stopped partway); "
+                       "the linked .blend libraries and the files found before that are sent")
     if not libs:
         return found, missing, None
     roots, notes = asset_root_list(asset_roots)

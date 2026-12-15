@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.364 - 2026-12-14
+
+- CLI: linked .blend libraries are sent even when blender-asset-tracer stops partway through a scene. On the Sprite Fright shot from Blender Studio (45 linked libraries) the tracer stopped and the CLI sent no libraries at all, so the final was refused; now it keeps what it found and reads the library list straight from the .blend. On Windows, a library path on a drive this computer does not have (such as a `D:` drive at another studio) no longer stops the collection.
+- A scene's text blocks (scripts and settings files kept outside the .blend) no longer count as missing files that block a final. The service never runs scripts inside a .blend, so they do not change the image.
+
 ## 0.4.363 - 2026-12-11
 
 - When a call puts something that is not an ID where a job or scene ID goes (an empty ID, `None`, or a local folder such as `C:/renders/...`), the service answers 400 `invalid_job_id` / `invalid_scene_id` with the expected form, where to get the ID and the next call, instead of a bare 404. On the service, two integrations had repeated such calls about 1,500 times. The Python client checks the job ID before sending (for example `download(job_id, out_dir)` with the arguments swapped).
