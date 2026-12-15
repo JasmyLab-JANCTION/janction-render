@@ -70,7 +70,7 @@ shows four moments of the loop; then `render_final(..., width=1920, height=1080,
 test="contiguous")` renders 10 frames through the final path and returns the measured price of the full range; render
 the full range after the user agrees. Pass `fps=30` (the default is 24). `deliver=["vertical"]` makes a 9:16 file from
 the same frames at no extra GPU time, but when the subject is off-centre it pads with a blurred copy, so a hero for
-phones is better rendered as its own 9:16 version. From a terminal: `uvx janction-render render hero_loop.py --frames 1-120 --fps 30`.
+phones is better rendered as its own 9:16 version. With the JANCTION Render plugin's command line: `janction-render render hero_loop.py --frames 1-120 --fps 30`.
 
 One measured example (2026-12-11, `hero_loop.py` as shipped, Cycles 128 samples, JANCTION Render, test and full range
 together): 1920x1080, 120 frames: 336 GPU seconds, 26 JPY, 131 seconds of rendering (40 s test + 91 s full range).

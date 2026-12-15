@@ -137,4 +137,4 @@ entering the frame at some angle and for lights that pop into reflections.
 
 `render_preview(scene_url=..., orbit=True)` shows four angles in one image (a cheap check). The final turn is
 `render_final(..., preset="turntable")` (a full turn as an MP4 on a plain backdrop) or `orbit=True` with
-`orbit_frames`. From a terminal: `uvx janction-render turntable model.glb`.
+`orbit_frames`. The JANCTION Render plugin's command line does the same: `janction-render turntable model.glb`.

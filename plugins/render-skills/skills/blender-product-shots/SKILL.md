@@ -95,4 +95,4 @@ so its edges stay out of frame.
 
 `render_preview(scene_url=..., preset="product")` frames the model and renders 4 studio shots at 0/90/180/270 degrees
 on a plain backdrop; the final gives 4 PNGs. `transparent=True` keeps the background transparent. With no model, find a
-free one first: `asset_search("<item>")`. From a terminal: `uvx janction-render shots model.glb --transparent`.
+free one first: `asset_search("<item>")`. The JANCTION Render plugin's command line does the same: `janction-render shots model.glb --transparent`.

@@ -49,9 +49,9 @@ cp -r janction-render/plugins/render-skills/skills/* ~/.claude/skills/
 
 ## Rendering without a local GPU
 
-The skills say where JANCTION Render fits and which tool to call. In Claude Code, the JANCTION Render plugin from the same
-marketplace brings the connection with it: `/plugin install janction-render@janction-render`. From a terminal, run
-`uvx janction-render try`. New keys come with free GPU time and no card; current amounts:
+The skills say where JANCTION Render fits and which tool to call. The tools come with the JANCTION Render plugin in the
+same marketplace (in Claude, the JANCTION Render connector), which also has a command line. New keys come with free GPU
+time and no card; current amounts:
 https://render.janction.jp/pricing?utm_source=skills.
 
 ## License
