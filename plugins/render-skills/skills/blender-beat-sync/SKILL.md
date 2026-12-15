@@ -208,10 +208,10 @@ hit frame stays sharp.
 3. The full range after the user agrees. Over 240 frames it runs in parts and comes back as one MP4 with the sound.
 
 Pass the same `fps` to `render_final` as the script used: for a script scene the service does not read the scene's
-FPS (its default is 24), and the keys sit on 30 FPS frames. The audio file travels in `assets` and arrives under
-the service with its own name (`jr_assets.path(name)`).
-From claude.ai or Grok (the connector cannot read the user's files), the user drops the track on
-https://render.janction.jp/upload and you pass the link it gives in `asset_urls`, not `scene_url`; it arrives the same way.
+FPS (its default is 24), and the keys sit on 30 FPS frames. The audio file travels in `assets` and the script finds it
+with `jr_assets.path(name)` under its own name.
+When the agent cannot read files on the user's computer (a chat in the browser), ask the user to upload the track on
+JANCTION Render's upload page and pass the link it gives in `asset_urls`, not `scene_url`; it arrives the same way.
 
 Measured on the example (8.6 s, 258 frames, 1080x1920, 32 samples): 2.2 GPU seconds per frame, 724 GPU seconds
 in two parts, about 3 minutes, 46 JPY plus 2 JPY for the test. In the delivered MP4 all 17 beats landed on the

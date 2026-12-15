@@ -71,8 +71,8 @@ plus a vertical cut.
    the final path, checked for black or broken frames, with the measured price of the whole clip.
 4. The full clip with the `render_final_args` the test returns, after the user agrees to that price.
 
-A remote connector (claude.ai, ChatGPT) cannot read files on the user's computer: the user drops the file at
-`https://render.janction.jp/upload` and the link goes in `scene_url`.
+When the agent cannot read files on the user's computer (a chat in the browser), ask the user to upload the scan on
+JANCTION Render's upload page and pass the link it gives in `scene_url`.
 
 Measured on the test scan (786,233 splats): the full-turn sheet 25 GPU seconds and the move preview 5, both inside
 the free daily preview time; the 10-frame test 2.1 GPU seconds per frame, 2 JPY; the full 96 frames 180 GPU seconds,
