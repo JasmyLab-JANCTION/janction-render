@@ -119,7 +119,10 @@ function render() {
   if (status === "done" && out) html += `<button data-open="${esc(out + (out.includes("?") ? "&" : "?") + "download=1")}">Save</button>`;
   const frameLinks = Object.entries(links).filter(([n]) => n.startsWith("frame_"));
   if (status === "done" && frameLinks.length) html += `<button data-open="${esc(frameLinks[0][1])}">Open first frame</button>`;
-  const acts = Array.isArray(job.next_actions) ? job.next_actions : [];
+  // 12/16 v3.2 AC-16: 照明のボタン（Use studio など）が出ているときは、同じ仕上げを AI 向けの英語の指示で言う一手（render_final）を
+  // ボタンにしない（ChatGPT で「Ask which light ... environment=<the pick>」がそのままボタンの文字に出て、照明のボタンと重複していた）
+  const acts = (Array.isArray(job.next_actions) ? job.next_actions : [])
+    .filter(a => !(isCompare(job) && a && a.tool === "render_final"));
   if (status === "done" && job.kind === "preview" && acts.length) {
     html += acts.map(a => {
       const tail = [a.time, a.price].filter(Boolean).join(" · ");
@@ -134,25 +137,60 @@ function render() {
   if (job.expires_at) html += `<div class="muted">files kept until ${esc(job.expires_at)}</div>`;
   root.innerHTML = html;
   root.querySelectorAll("button[data-open]").forEach(b => b.addEventListener("click", () => { const u = webLink(b.dataset.open); if (u) app.openLink({ url: u }); }));
-  root.querySelectorAll("button[data-say]").forEach(b => b.addEventListener("click", () => say(b.dataset.say)));
-  root.querySelectorAll("button[data-preset]").forEach(b => b.addEventListener("click", () => say(`Use the ${b.dataset.preset} lighting preset (environment="${b.dataset.preset}") for the final render. Ask me about frames, resolution and samples first.`)));
+  root.querySelectorAll("button[data-say]").forEach(b => b.addEventListener("click", () => say(b.dataset.say, b)));
+  // 描き直しても送信の状態を保つ（送った後に状態の更新でボタンが戻ると、押し直しで重なる）
+  if (sayState !== "idle") { sayButtons().forEach(b => { b.disabled = true; }); showSayState(sayState); }
+  root.querySelectorAll("button[data-preset]").forEach(b => b.addEventListener("click", () => say(`Use the ${b.dataset.preset} lighting preset (environment="${b.dataset.preset}") for the final render. Ask me about frames, resolution and samples first.`, b)));
   root.querySelector("button[data-act=refresh]")?.addEventListener("click", refresh);
   schedulePoll();
 }
 
 // 12/5: ui/message の content は配列（ContentBlock[]）。1 個のオブジェクトで送ると、ホスト（ChatGPT など）の検査で弾かれ、
 // ボタンを押しても何も起きなかった。弾かれたときは部品の記録（console）に残す
-function say(text) {
+// 12/16 v3.2 AC-15: 押してから発言が出るまで 30 秒ほど何も見えないことがあり、押し直すと同じ頼みが何通も送られた（ChatGPT で 2 回押して
+// 6 通。仕事は 1 本にまとまったが会話が埋まる）。決まった秒数ではなく送信の状態でボタンを止める:
+//   送信中 → 止める／ホストが受け取った → 止めたまま（受付・描画・完了は次のカードに出る）／送れなかった → 戻して押し直せる／
+//   60 秒たっても返事が無い → 「状態不明」と出して止めたまま（押し直しで重ねない）。サーバーの二重実行の防止はそのまま
+const SAY_UNKNOWN_MS = 60000;
+let sayState = "idle";   // idle | sending | sent | unknown
+const SAY_LABEL = {
+  sending: "sending… / 送信中…",
+  sent: "sent — the next card shows when the job is accepted, rendering and done / 送りました（受付・描画・完了は次のカードに出ます）",
+  unknown: "no reply from the app yet — check the conversation before pressing again / 送れたか不明です。押し直す前に会話を確かめてください",
+  failed: "could not send — you can press again / 送れませんでした。もう一度押せます",
+};
+function sayButtons() { return root.querySelectorAll("button[data-say], button[data-preset]"); }
+function showSayState(kind) {
+  let el = root.querySelector(".say-state");
+  if (!el) { el = document.createElement("div"); el.className = "muted say-state"; root.appendChild(el); }
+  el.textContent = SAY_LABEL[kind] || "";
+}
+function say(text, btn) {
+  if (sayState !== "idle") return Promise.resolve();
+  sayState = "sending";
+  sayButtons().forEach(b => { b.disabled = true; });
+  showSayState("sending");
+  const timer = setTimeout(() => { if (sayState === "sending") { sayState = "unknown"; showSayState("unknown"); } }, SAY_UNKNOWN_MS);
+  const done = ok => {
+    clearTimeout(timer);
+    if (ok) { sayState = "sent"; showSayState("sent"); return; }
+    sayState = "idle"; showSayState("failed"); sayButtons().forEach(b => { b.disabled = false; });
+  };
+  return send(text).then(done, () => done(false));
+}
+
+// 送るだけ（ホストが受け取ったら true、弾かれたら false）
+function send(text) {
   // 12/5 夜: 0.4.352 で配列にしても、ChatGPT では ui/message で発言が増えなかった（リンクを開く ui/open-link は動く）。
   // ChatGPT の互換の入口（Apps SDK の window.openai.sendFollowUpMessage）があればそちらで送る。無いホストは ui/message のまま
   const oa = window.openai;
   if (oa && typeof oa.sendFollowUpMessage === "function") {
-    return Promise.resolve().then(() => oa.sendFollowUpMessage({ prompt: text }))
-      .catch(e => console.error("sendFollowUpMessage failed", e));
+    return Promise.resolve().then(() => oa.sendFollowUpMessage({ prompt: text })).then(() => true)
+      .catch(e => { console.error("sendFollowUpMessage failed", e); return false; });
   }
   return app.sendMessage({ role: "user", content: [{ type: "text", text }] })
-    .then(r => { if (r?.isError) console.error("ui/message rejected", r); })
-    .catch(e => console.error("ui/message failed", e));
+    .then(r => { if (r?.isError) { console.error("ui/message rejected", r); return false; } return true; })
+    .catch(e => { console.error("ui/message failed", e); return false; });
 }
 
 async function refresh() {
