@@ -74,6 +74,8 @@ PRESET_FINALS: dict[str, dict[str, Any]] = {
     "turntable": {"what": "a 360-degree turntable MP4", "width": 1280, "height": 720, "samples": 64},
     # 11/12 スキャン向け（受付の旗 JR_SCAN_PRESET。旗が効いた試し描きだけが params.preset に scan を持つ）
     "scan": {"what": "a 4-second sweep around the scan (MP4)", "width": 1280, "height": 720, "samples": 64},
+    # 12/16 部屋に置いた商品（受付の旗 JR_ROOM_PRESET。旗が効いた試し描きだけが params.preset に room を持つ）
+    "room": {"what": "3 views of the model in a room (PNG)", "width": 1920, "height": 1080, "samples": 128},
 }
 
 
@@ -92,6 +94,48 @@ def _move_what(body: dict[str, Any], fallback: str) -> str:
 
 DEFAULT_FRAME_RANGE = [1, 250]       # Blender の初期のコマ範囲（台本が触っていないしるし）
 COMPARE_PICK = "<the light the user picked: studio | sunset | overcast | night>"
+
+
+def _measured_scene(j: dict[str, Any] | None) -> dict[str, Any]:
+    """試し描きの批評に載ったシーンの数字（critic.measured.scene、ワーカーの検査 JR_QA から）。無ければ空。"""
+    c = (j or {}).get("critic")
+    sc = ((c.get("measured") or {}).get("scene") if isinstance(c, dict) else None) or {}
+    return sc if isinstance(sc, dict) else {}
+
+
+def scene_range_of_view(j: dict[str, Any] | None) -> list[int] | None:
+    """試し描きのシーンのコマ範囲（12/16）。仕事の状態の批評（measured.scene.frame_range）から。分からなければ None。
+    stdio の MCP は受付の chunks.qa を読めないので、ここから取る（レシピ 02: 試し描きのコマ 1・7・13・19 から「1〜19 コマ」と見積もった）。"""
+    fr = _measured_scene(j).get("frame_range")
+    try:
+        return [int(fr[0]), int(fr[1])] if isinstance(fr, (list, tuple)) and len(fr) == 2 else None
+    except (TypeError, ValueError):
+        return None
+
+
+def scene_animated_of_view(j: dict[str, Any] | None) -> bool | None:
+    a = _measured_scene(j).get("animated")
+    return a if isinstance(a, bool) else None
+
+
+def _whole_range(scene_range: Any, animated: bool | None) -> list[int] | None:
+    """全コマとして使ってよいシーンのコマ範囲。2 コマ以上で、動きが無いと分かっている初期値の 1-250 でないこと（final_offers と同じ）。"""
+    try:
+        rng = [int(x) for x in scene_range] if scene_range and len(scene_range) == 2 else None
+    except (TypeError, ValueError):
+        return None
+    if rng and rng[1] > rng[0] and not (animated is False and rng == DEFAULT_FRAME_RANGE):
+        return rng
+    return None
+
+
+def preview_span_only(j: dict[str, Any] | None, body: dict[str, Any] | None) -> bool:
+    """仕上げの本文のコマ範囲が「飛び飛びに試し描きしたコマの最初から最後まで」でしかない（シーンの範囲が分からなかった）か（12/16）。
+    そのときは見積もりの what を、アニメーション全体のように言わない。"""
+    frames = sorted({int(x) for x in ((j or {}).get("frames") or []) if isinstance(x, (int, float))})
+    if len(frames) < 2 or frames == list(range(frames[0], frames[-1] + 1)) or not body:
+        return False
+    return (body.get("frame_start"), body.get("frame_end")) == (frames[0], frames[-1])
 
 
 def pay_words(cost: dict[str, Any] | None, quota: dict[str, Any] | None = None, min_topup_yen: int = 500,
@@ -188,9 +232,12 @@ def pay_words(cost: dict[str, Any] | None, quota: dict[str, Any] | None = None, 
     return out
 
 
-def final_body_after_preview(j: dict[str, Any]) -> dict[str, Any] | None:
+def final_body_after_preview(j: dict[str, Any], scene_range: list[int] | tuple[int, int] | None = None,
+                             animated: bool | None = None) -> dict[str, Any] | None:
     """試し描き（done）の次の一手の見積もりに使う final の本文（10/7）: 同じシーン・同じ設定で、試し描きしたコマ範囲を
-    1920x1080・128 サンプルで仕上げたら、という仮定。compare は 1 コマ、cameras は同じカメラ群、orbit は 1 周。"""
+    1920x1080・128 サンプルで仕上げたら、という仮定。compare は 1 コマ、cameras は同じカメラ群、orbit は 1 周。
+    12/16: 2 コマ以上を試し描きしてシーンのコマ範囲が分かっていれば（渡された scene_range、無ければ批評の measured.scene）、
+    その範囲で仕上げる。前は試し描きのコマの最初から最後（1・7・13・19 なら 1〜19）で、24 コマのアニメーションを 19 コマと見積もった。"""
     if not j or j.get("kind") != "preview" or not j.get("scene_id"):
         return None
     p = j.get("params") or {}
@@ -200,7 +247,7 @@ def final_body_after_preview(j: dict[str, Any]) -> dict[str, Any] | None:
         # 同じ preset で仕上げる（大きさ・出力は受付が preset から決める）
         body = {"scene_id": j["scene_id"], "kind": "final", "preset": pre}
         for k in ("engine", "blender", "transparent", "subject_only", "reduce_points", "ocio_config", "scene_name",
-                  "camera_move", "camera_angle"):
+                  "camera_move", "camera_angle", "room"):
             if p.get(k):
                 body[k] = p[k]
         if pre == "scan" and not p.get("subject_only"):
@@ -223,6 +270,10 @@ def final_body_after_preview(j: dict[str, Any]) -> dict[str, Any] | None:
                 body[k] = p[k]
     elif frames:
         body["frame_start"], body["frame_end"] = min(frames), max(frames)
+        rng = _whole_range(scene_range if scene_range is not None else scene_range_of_view(j),
+                           animated if animated is not None else scene_animated_of_view(j))
+        if len(set(frames)) > 1 and rng and rng[0] <= min(frames) and max(frames) <= rng[1]:
+            body["frame_start"], body["frame_end"] = rng[0], rng[1]
     else:
         body["frame_start"] = body["frame_end"] = int(j.get("frame_start") or 1)
     for k in ("engine", "blender", "camera", "transparent", "subject_only", "reduce_points", "ocio_config", "scene_name",
@@ -265,7 +316,11 @@ def final_offers(j: dict[str, Any], scene_range: list[int] | tuple[int, int] | N
     試し描きしたコマだけを言う（頼まれていない範囲に広げない）。先頭が主な候補。
     10/23: 動くものが無く（animated=False）コマ範囲が Blender の初期値 1-250 のままなら、全コマの動画は出さない（同じ絵が 250 枚、66 円の
     提案が静止画 1 円より先に出ていた）。台本が範囲を決めていれば（1-48 など）動くものが見つからなくても出す（物理など、鍵の付かない動き）。"""
-    base = final_body_after_preview(j)
+    if scene_range is None:
+        scene_range = scene_range_of_view(j)       # 12/16: 受付の DB を読めない側（stdio・next_steps）は批評の measured.scene から
+    if animated is None:
+        animated = scene_animated_of_view(j)
+    base = final_body_after_preview(j, scene_range, animated)
     if not base:
         return []
     p = j.get("params") or {}
@@ -297,16 +352,23 @@ def final_offers(j: dict[str, Any], scene_range: list[int] | tuple[int, int] | N
                 {"id": "this_frame", "what": f"frame {first} only, as a still image", "body": still}]
     offers = [{"id": "still", "what": f"frame {first} as a still image", "body": still}]
     if frames[-1] > first:
-        offers.append({"id": "previewed_range", "what": f"frames {first}-{frames[-1]} (the range you previewed) as an MP4",
+        # 12/16: 飛び飛びの試し描き（1・7・13・19）は「試し描きした範囲」ではない。シーンの範囲が分からないことをそのまま言う
+        gaps = frames != list(range(first, frames[-1] + 1))
+        what = (f"frames {first}-{frames[-1]} (from the first to the last previewed frame; the scene's own frame range is not "
+                "known: call scene_info for the whole animation) as an MP4" if gaps else
+                f"frames {first}-{frames[-1]} (the range you previewed) as an MP4")
+        offers.append({"id": "previewed_range", "what": what,
                        "body": {**base, "frame_start": first, "frame_end": frames[-1], "output": "mp4"}})
     return offers
 
 
-def followup_after_preview(est: dict[str, Any] | None, body: dict[str, Any] | None, min_topup_yen: int = 500) -> dict[str, Any]:
+def followup_after_preview(est: dict[str, Any] | None, body: dict[str, Any] | None, min_topup_yen: int = 500,
+                           span_only: bool = False) -> dict[str, Any]:
     """試し描きの後に添える「仕上げならどれくらいか・今日の枠の残り」（10/7）。est は /v1/estimate の返事。
     エージェントが『final なら約 N 秒、今日の無料枠はあと M 秒』と次の一手を提案できるようにする。
     10/23: final_estimate.pay に払い方の 1 文（pay_words）。quota_left_today は何に効く枠かを applies_to で言う
-    （ようこそが終わった鍵は、試し描きの今日の無料と、残高から描く仕上げが別物。前は仕上げの枠 0 秒と試し描きの 120 秒が同じ名前だった）。"""
+    （ようこそが終わった鍵は、試し描きの今日の無料と、残高から描く仕上げが別物。前は仕上げの枠 0 秒と試し描きの 120 秒が同じ名前だった）。
+    span_only（12/16、preview_span_only）: 本文のコマ範囲が飛び飛びの試し描きの最初から最後までなら、what でそう言う。"""
     if not est or not body:
         return {}
     q = est.get("quota") or {}
@@ -319,6 +381,10 @@ def followup_after_preview(est: dict[str, Any] | None, body: dict[str, Any] | No
         what = f"frame {fs} from {len(body['cameras'])} cameras"
     elif body.get("orbit"):
         what = f"one {body.get('orbit_frames') or 24}-frame turntable"
+    elif fe != fs and span_only:
+        # 12/16: シーンの範囲が分からず、飛び飛びの試し描きの最初から最後までで見積もった（アニメーション全体とは言わない）
+        what = (f"frames {fs}-{fe} (from the first to the last previewed frame; the scene's own frame range is not known: "
+                "call scene_info, then render_estimate with its frame range for the whole animation)")
     elif fe != fs:
         what = f"frames {fs}-{fe}"
     else:

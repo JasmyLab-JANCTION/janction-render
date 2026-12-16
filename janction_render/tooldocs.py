@@ -469,7 +469,7 @@ def param_docs(flavor: str, wait_cap_s: int = 50) -> dict[str, str]:
         "idempotency_key": "Any string up to 128 characters that identifies this order: sending the same key again returns the first job instead of rendering twice (a different body with the same key is refused).",
         "orbit_target": "Object name or 'x,y,z' to centre the orbit on (default: the scene's main objects).",
         "orbit_distance": "Multiplier for the orbit camera distance (default 1.0).",
-        "engine": "'' or 'cycles' (path tracing, default) | 'eevee' (real-time rasterizer: about two-thirds of the Cycles per-frame cost on longer animations; every GPU chunk pays about 7-9 s of loading and shader compilation, so below about 100 frames Cycles is usually as cheap or cheaper, and previews stay on Cycles).",
+        "engine": "'' or 'cycles' (path tracing, default) | 'eevee' (real-time rasterizer: about two-thirds of the Cycles per-frame cost on longer animations; every GPU chunk pays about 7-9 s of loading and shader compilation, so below about 100 frames Cycles is usually as cheap or cheaper; a preview with engine='eevee' renders with EEVEE too).",
         "transparent": "True renders on a transparent background (alpha) for product shots and overlays; png / exr / webm / gif / webp keep it, mp4 and prores cannot. The preview sheet shows it over dark grey.",
         "frame_start": "First frame to render (inclusive).",
         "frame_end": "Last frame to render (inclusive); equal to frame_start for a single image. With orbit=True and no frame_end, one full turn is rendered.",

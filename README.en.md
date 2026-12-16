@@ -495,10 +495,12 @@ As of 2026-10-26 (the current values are always at https://render.janction.jp/fa
 
 ## Self-hosting
 
-The server (FastAPI + SQLite, with the remote MCP endpoint) and the worker (Blender in disposable Docker containers,
-`--network none --cap-drop ALL`) live in the internal repository and are not part of this package yet. This repository
-holds the client side: stdio MCP server, CLI, HTTP client, samples, the Claude Code plugin, the Blender add-on and the
-DCC tools.
+Everything an agent or a developer runs on their side is open source here under MIT: the stdio MCP server, the CLI,
+the Python HTTP client, the samples, the Claude Code plugin, the Blender add-on and the DCC tools. The rendering service
+(the HTTP API, the remote MCP endpoint and the GPU workers) is operated by JANCTION rather than shipped as a package.
+What you need to check it is public: the API in the [OpenAPI 3.1 document](https://render.janction.jp/openapi.json),
+isolation, retention and who can see your files on [/security](https://render.janction.jp/security), and measured GPU
+times with downloadable inputs on [/benchmarks](https://render.janction.jp/benchmarks) ([CSV](https://render.janction.jp/benchmarks.csv)).
 
 ## MCP registry
 

@@ -23,12 +23,14 @@ FINAL_TOOL_DEFAULTS = {"width": 1920, "height": 1080, "samples": 128, "output": 
 # 受け付けるかは受付が鍵ごとに決める（旗が効いていなければ、受付が今までと同じ「知らないプリセット」で断る）。
 # 道具の説明・引数の説明には足さない（審査中の文を変えない。案内は llms.txt の 1 行）
 SCAN_PRESET = "scan"
+# 12/16 部屋に置いた商品のプリセット（受付の旗 JR_ROOM_PRESET、server/room.py）。scan と同じく名前を受付へ通すだけ
+ROOM_PRESET = "room"
 
 
 def preset_of(preset: str) -> str:
     """道具の preset 引数を正す。知らない名前は ValueError（リモートは INVALID_INPUT、stdio も同じ文で返す）。"""
     p = (preset or "").strip().lower()
-    if p == SCAN_PRESET:
+    if p in (SCAN_PRESET, ROOM_PRESET):
         return p
     if p and p not in PURPOSE_PRESETS:
         raise ValueError("preset must be '', 'product', 'turntable' or 'animation'")
@@ -883,6 +885,9 @@ OPT_IN: tuple[tuple[str, str, str, str], ...] = (
     # 11/12 スキャンの被写体だけ（受付の旗 JR_SPLAT_SUBJECT、server/splat.py）
     # 道具の説明には足さない（引数の説明だけ。11/9 の旗と同じ・審査中の道具の説明を変えない）
     ("JR_SPLAT_SUBJECT", "render_preview", "subject_only", ""),
+    # 12/16 部屋に置いた商品の部屋の種類（受付の旗 JR_ROOM_PRESET、server/room.py）。道具の説明には足さない（引数の説明だけ）
+    ("JR_ROOM_PRESET", "render_preview", "room", ""),
+    ("JR_ROOM_PRESET", "render_final", "room", ""),
     # 11/14 v2 AGT-04 上限つきの自動の直し（受付の旗 JR_AUTO_FIX、server/auto_fix.py）。試し描きだけ
     ("JR_AUTO_FIX", "render_preview", "auto_fix", ""),
     ("JR_SPLAT_SUBJECT", "render_final", "subject_only", ""),
@@ -983,6 +988,7 @@ OPT_IN_PARAM_DOCS: dict[str, str] = {
     "auto_fix": ("1-3: when the preview check says fix and suggests settings (fix_params), the service starts that many follow-up "
                  "previews with them by itself and stops when the check is ok, the score does not improve or a preview would be "
                  "charged; it never starts a final. Follow the reply's auto_fix.next_job with render_status. 0 = off."),
+    "room": ("with preset='room': the room the model is placed in, bedroom (default), living or office; the model stands on the floor (a small one on a table) and frames 1-3 are three views. Use the same value for the final as for the preview."),
     "subject_only": ("Gaussian splats (.spz, 3DGS .ply) only: True keeps the scanned subject and what it stands on and removes the "
                      "rest of the capture (sky, far scenery, haze, the floor); the file is not changed. Use the same value for the "
                      "final as for the preview."),
@@ -1194,7 +1200,7 @@ OFFER_FEATURES: dict[str, tuple[str, str]] = {
 # ほかの勧めと同じ）。手元の MCP には、受付の /v1/capabilities の optional_presets で届く（sync_open_arguments）
 OFFER_FEATURE_FLAGS = {"scan_preset": "JR_SCAN_PRESET"}
 # 前からある preset 引数の、旗つきの値（11/12）: (旗, 値)
-OPEN_PRESETS = (("JR_SCAN_PRESET", "scan"),)
+OPEN_PRESETS = (("JR_SCAN_PRESET", "scan"), ("JR_ROOM_PRESET", "room"))
 
 
 # 11/13 引数が増えない旗つきの機能（受付の /v1/capabilities の optional_features）。アドオンと作業台は、これで部品を出すか決める

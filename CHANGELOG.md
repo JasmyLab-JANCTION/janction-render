@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.367 - 2026-12-16
+
+- Estimates after a preview of spread-out frames (for example 1, 7, 13 and 19) use the scene's frame range when it is known, and say so when it is not, instead of offering frames 1-19. After a full-turn preview, the estimate no longer scales the small sheet frames up to 1080p, which made it about five times too high.
+- `render_estimate` takes `engine`, so an EEVEE final can be estimated before it runs. The descriptions no longer say that previews stay on Cycles.
+- After the recommended 10-frame contiguous test, the full render no longer warns that it may draw the same frames twice.
+- With `out_dir`, the stdio MCP server no longer also copies the finished video to Downloads.
+- The public repository carries the samples ex21 to ex36, the same scripts the examples page renders.
+- An estimate from `scene_url` or `scene_script` returns `scene_id`, so the final can reuse the same `estimate_id`.
+
 ## 0.4.366 - 2026-12-16
 
 - When one call passes more than one scene input (for example `scene_script` together with `scene_url`), the reply says which input was used and how to combine a file with a script: pass the file in `asset_urls` and import it in the script.

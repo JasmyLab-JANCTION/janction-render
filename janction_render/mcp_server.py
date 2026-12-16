@@ -40,7 +40,7 @@ from janction_render.brief import review_reply
 from janction_render.decision_words import SMALLER_IS_USERS_CHOICE
 from janction_render.brief import brief as _brief, estimate_brief, final_body_after_preview, followup_after_preview, \
     next_after_preview, trim, PRESENT_FIRST, preview_presentation, turntable_estimate, estimate_tell, done_tell, SHORT_JOB_FRAMES, \
-    VARIANTS_NEXT, critic_next, final_estimate_text
+    VARIANTS_NEXT, critic_next, final_estimate_text, preview_span_only
 from janction_render.client import Client, ClientError, parse_frames
 from janction_render.client import check_local_files, safe_name  # 11/10 監査
 from janction_render import desktop_notify, mcp_common, prompts as _prompts, tooldocs
@@ -89,7 +89,7 @@ mcp = MCPServer(
         "Every finished preview also returns final_estimate (how long the same scene takes as a final render) and quota_left_today: say both before asking the user. "
         "cameras=['CamA','CamB',...] renders the same frame from several named cameras in ONE job (preview: tiled in one sheet; final: one PNG per camera, camera_files maps names to files): use it for product shots from fixed angles instead of one job per camera. "
         "Blender 5.0, 5.2 or 5.3 with Cycles on GPU (a .blend opens with the version it was saved in; scripts and 3D files use 5.0 unless blender='5.2' or '5.3'; blender='4.5', '4.2' or '3.6' picks an older Blender, and a script that stops on Blender 5 because of an older API is rendered again on 4.5, 4.2 or 3.6 automatically); engine='eevee' switches to EEVEE "
-        "(about two-thirds of the Cycles per-frame cost on longer animations; every GPU chunk pays about 7-9 s of loading and shader compilation, so below about 100 frames Cycles is usually as cheap or cheaper, and previews stay on Cycles); output='png'|'exr' returns frames, 'mp4'|'webm'|'prores' a video. Blender 5.0 API notes for scripts: materials always use nodes, so set a color on the Principled BSDF (mat.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (r, g, b, 1)); mat.diffuse_color only affects the viewport. Animate with obj.keyframe_insert(); obj.animation_data.action.fcurves no longer exists (for constant-speed motion set the keys to LINEAR after inserting them: from bpy_extras import anim_utils; ad = obj.animation_data; for fc in anim_utils.action_get_channelbag_for_slot(ad.action, ad.action_slot).fcurves: for k in fc.keyframe_points: k.interpolation = 'LINEAR'. The keyframe_new_interpolation_type preference does not reach keyframe_insert in 5.x); do not set Material.use_nodes; leave resolution, samples and denoising to the service. Inputs: a .blend, a bpy "
+        "(about two-thirds of the Cycles per-frame cost on longer animations; every GPU chunk pays about 7-9 s of loading and shader compilation, so below about 100 frames Cycles is usually as cheap or cheaper; a preview with engine='eevee' renders with EEVEE too); output='png'|'exr' returns frames, 'mp4'|'webm'|'prores' a video. Blender 5.0 API notes for scripts: materials always use nodes, so set a color on the Principled BSDF (mat.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (r, g, b, 1)); mat.diffuse_color only affects the viewport. Animate with obj.keyframe_insert(); obj.animation_data.action.fcurves no longer exists (for constant-speed motion set the keys to LINEAR after inserting them: from bpy_extras import anim_utils; ad = obj.animation_data; for fc in anim_utils.action_get_channelbag_for_slot(ad.action, ad.action_slot).fcurves: for k in fc.keyframe_points: k.interpolation = 'LINEAR'. The keyframe_new_interpolation_type preference does not reach keyframe_insert in 5.x); do not set Material.use_nodes; leave resolution, samples and denoising to the service. Inputs: a .blend, a bpy "
         "script, or a 3D file (FBX, glTF/GLB, USD, OBJ, STL, PLY, Alembic) that is imported into an empty scene; images "
         "and other assets can be sent with the scene (assets=[...]). environment='studio'|'sunset'|'overcast'|'night' "
         "lights the scene with a bundled HDRI for a good-looking first render. Inputs and results are deleted 24 hours "
@@ -304,6 +304,9 @@ DOWNLOAD_WAIT_CAP_S = 50          # render_download が 1 回で待つ上限。�
 WATCH_INTERVAL_S = 15.0
 WATCH_LIMIT_S = 12 * 3600
 _DELIVERED: dict[str, Path] = {}  # job_id → 見張りが届けた動画（render_download が同じ物を (2) で写し直さない）
+# 12/16（レシピの検証）: render_download に out_dir を渡した仕事。利用者・AI が置き場所を決めたので、見張りは Downloads に写さない
+# （前は out_dir を渡しても見張りが仕上げの MP4 を Downloads にも置き、検証で 5 本たまった）
+_OWN_FOLDER: set[str] = set()
 _WATCHING: set[str] = set()
 _JOB_LOCKS: dict[str, threading.Lock] = {}
 _LOCKS_GUARD = threading.Lock()
@@ -330,6 +333,8 @@ def _fetch_and_deliver(c: Client, j: dict[str, Any]) -> Optional[Path]:
         prev = _DELIVERED.get(job_id)
         if prev is not None and prev.exists():
             return prev
+        if job_id in _OWN_FOLDER:
+            return None     # 12/16: out_dir に落とす仕事は Downloads に写さない（通知は出す）
         paths = c.download(job_id, _out_root() / safe_name(job_id), only="mp4")
         got = _deliver(c, j, paths)
         if got is not None:
@@ -620,7 +625,8 @@ def _preview_followup(c: Client, j: dict[str, Any]) -> dict[str, Any]:
     except Exception as exc:  # noqa: BLE001
         _log(f"follow-up estimate skipped: {exc}")
         return {}
-    return followup_after_preview(est, {**body, "scene_id": j.get("scene_id")})
+    full = {**body, "scene_id": j.get("scene_id")}
+    return followup_after_preview(est, full, span_only=preview_span_only(j, full))
 
 
 def _add_feature_offers(c: Client, j: dict[str, Any], b: dict[str, Any]) -> None:
@@ -746,6 +752,7 @@ def render_preview(
     preset: Annotated[str, D("preset", "")] = "",
     variations: Annotated[Optional[list[mcp_common.Variant]], D("variations", None)] = None,
     subject_only: Annotated[bool, D("subject_only", False)] = False,
+    room: Annotated[str, D("room", "")] = "",
     full_turn: Annotated[bool, D("full_turn", False)] = False,
     reduce_points: Annotated[bool, D("reduce_points", False)] = False,
     ocio_config: Annotated[str, D("ocio_config", "")] = "",
@@ -773,6 +780,7 @@ def render_preview(
                       **_job_params(environment, environment_strength, environment_visible, blender, orbit, orbit_frames,
                                     orbit_elevation, orbit_target, orbit_distance, engine=engine),
                       **mcp_common.opt_in_values(subject_only=(True if subject_only else None),   # 11/12 旗 JR_SPLAT_SUBJECT
+                                                 room=room or None,                               # 12/16 旗 JR_ROOM_PRESET
                                                  auto_fix=(int(auto_fix) if auto_fix else None),  # 11/14 旗 JR_AUTO_FIX
                                                  full_turn=(True if full_turn else None),         # 11/12 旗 JR_FULL_TURN
                                                  reduce_points=(True if reduce_points else None),  # 11/12 旗 JR_SPLAT_REDUCE
@@ -922,7 +930,8 @@ def render_estimate(scene_id: Annotated[str, D("scene_id", "")] = "",
                     test_frames: Annotated[int, D("test_frames", 0)] = 0,
                     priority: Annotated[bool, D("priority", False)] = False,
                     gltf_variant: Annotated[str, D("gltf_variant", "")] = "",
-                    complete_by: Annotated[str, D("complete_by", "")] = "") -> str:
+                    complete_by: Annotated[str, D("complete_by", "")] = "",
+                    engine: Annotated[str, D("engine", "")] = "") -> str:
     """Estimate how long a render will take BEFORE starting it (no GPU time used): GPU seconds, queue wait,
     wall-clock time as a human-readable string ('about 3 minutes'), and whether it fits the free time left and
     the size limits. kind is 'final' (frame_start..frame_end at width x height, samples) or 'preview' (frames
@@ -941,6 +950,8 @@ def render_estimate(scene_id: Annotated[str, D("scene_id", "")] = "",
             params.update(mcp_common.opt_in_values(priority=(True if priority else None)))     # 11/28 旗 JR_PRIORITY
             params.update(mcp_common.opt_in_values(complete_by=complete_by or None))          # 12/11 旗 JR_DELIVER_BY
         params.update(mcp_common.opt_in_values(gltf_variant=gltf_variant or None))             # 12/4 旗 JR_GLTF_VARIANTS
+        if engine:
+            params["engine"] = engine    # 12/16（レシピ 09）: EEVEE で描く仕事を EEVEE で見積もる（空ならシーンのエンジン、今までどおり）
         # 11/9 settings='scene'（旗 JR_SCENE_SETTINGS）: 既定値のままの欄を外す。シーンを読んでいなければ受付が断るので、読んでからもう一度
         params = mcp_common.with_scene_settings(params, mcp_common.scene_settings_mode(settings))
         if needs_info:
@@ -1027,6 +1038,7 @@ def render_final(
     test: Annotated[str, D("test", "")] = "",
     test_frames: Annotated[int, D("test_frames", 0)] = 0,
     subject_only: Annotated[bool, D("subject_only", False)] = False,
+    room: Annotated[str, D("room", "")] = "",
     reduce_points: Annotated[bool, D("reduce_points", False)] = False,
     split: Annotated[int, D("split", 0)] = 0,
     ocio_config: Annotated[str, D("ocio_config", "")] = "",
@@ -1071,6 +1083,7 @@ def render_final(
                                               allow_missing=allow_missing,      # 11/9 旗 JR_PREFLIGHT_BLOCK_FINAL（False なら送らない）
                                               exr_depth=exr_depth, exr_codec=exr_codec,     # 11/9 旗 JR_PRO_EXR（空なら送らない）
                                               subject_only=(True if subject_only else None),       # 11/12 旗 JR_SPLAT_SUBJECT
+                                              room=room or None,                                   # 12/16 旗 JR_ROOM_PRESET
                                               reduce_points=(True if reduce_points else None),     # 11/12 旗 JR_SPLAT_REDUCE
                                               split=(int(split) if split else None),               # 11/12 旗 JR_SPLIT_STILL（0 なら送らない）
                                               ocio_config=ocio_config or None,                     # 11/12 旗 JR_CUSTOM_OCIO
@@ -1230,8 +1243,8 @@ def render_download(job_id: Annotated[str, Field(description=P["job_id"])],
                     out_dir: Annotated[str, D("out_dir", "")] = "",
                     wait_seconds: Annotated[int, D("wait_seconds", 0)] = 0,
                     only: Annotated[str, D("only", "auto")] = "auto") -> str:
-    """Download a JANCTION render job's files to out_dir (default: the job's own folder ~/janction-render/<job_id>); the
-    video of a finished final is also delivered to the user's Downloads folder (JANCTION_RENDER_DELIVER changes that), and
+    """Download a JANCTION render job's files to out_dir (default: the job's own folder ~/janction-render/<job_id>); without
+    out_dir, the video of a finished final is also delivered to the user's Downloads folder (JANCTION_RENDER_DELIVER changes that), and
     the reply's tell_user / tell_user_ja gives the measured time, the charge and that file: pass it to the user as is.
     only: 'auto' (default: just the video of a finished video final, every file otherwise), 'all' (every PNG frame
     plus output.mp4 / sheet.png), 'mp4' (just the video), 'frames'
@@ -1239,6 +1252,9 @@ def render_download(job_id: Annotated[str, Field(description=P["job_id"])],
     wait_seconds > 0 first waits for the job to finish, at most 50 s per call; call again while it is still running.
     Returns the local file paths (long lists are summarised)."""
     c = _client()
+    if out_dir and job_id:
+        with _LOCKS_GUARD:
+            _OWN_FOLDER.add(job_id)     # 12/16: 待っている間に終わっても、見張りが Downloads に写さないように先に印を付ける
     try:
         cap = float(min(max(int(wait_seconds or 0), 0), DOWNLOAD_WAIT_CAP_S))
         j = c.wait(job_id, timeout=cap) if cap > 0 else c.job(job_id)
