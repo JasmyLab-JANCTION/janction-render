@@ -149,7 +149,7 @@ Export to USD, FBX, glTF, OBJ, Alembic, STL or PLY from any tool and use the CLI
 
 ```
 pip install janction-render
-janction-render render model.usd --environment studio --orbit
+janction-render turntable model.usd --environment studio
 ```
 
 or the Python module in this folder without any UI:

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.365 - 2026-12-16
+
+- Constant-speed animation: in Blender 5.x, `preferences.edit.keyframe_new_interpolation_type = 'LINEAR'` does not reach `keyframe_insert()`, so keys stayed eased and loops slowed down at the seam. The tool descriptions, guides, the web-hero skill and the samples ex12, ex24 and ex32 now set the keys to LINEAR after inserting them. The service's own orbit camera (turntables, product shots) turns at a constant speed again, so the four product shots are at 0, 90, 180 and 270 degrees.
+- Estimates for jobs of 1 to 10 frames (a still, four product shots) no longer ask for a 10-frame test first: the job is its own measurement. PNG and EXR finals point to `render_download(only='frames')` instead of the MP4.
+- After a preview with `camera_move`, the final offer names that move instead of a 360-degree turntable.
+- The command lines in the guides use commands the CLI has: `janction-render turntable` and `--preset` (`--orbit` and `preview --environment` are MCP arguments, not CLI options).
+- `examples/batch-stills` saves each camera's image under the camera's name; before, the images of later jobs replaced earlier ones. Samples ex11, ex13, ex17 and ex20 build their boxes at full size, standing on the floor.
+
 ## 0.4.364 - 2026-12-14
 
 - CLI: linked .blend libraries are sent even when blender-asset-tracer stops partway through a scene. On the Sprite Fright shot from Blender Studio (45 linked libraries) the tracer stopped and the CLI sent no libraries at all, so the final was refused; now it keeps what it found and reads the library list straight from the .blend. On Windows, a library path on a drive this computer does not have (such as a `D:` drive at another studio) no longer stops the collection.

@@ -20,6 +20,8 @@ What it does
 - Estimates the whole batch first and stops before it if the total is over --max-yen (asks unless --yes).
 - Every job has a fixed idempotency key: running the script again after a stop or a crash does not render or charge
   twice. Cameras already saved (listed in renders/render_many.done.json) are skipped; only missing or failed ones are sent again.
+- Saves each image as <out>/<file name>/<camera name>.png (the file's own format), so jobs never overwrite each other.
+  A camera counts as done only when its image is on disk; otherwise the next run fetches it again (no second render or charge).
 - If the balance runs out it stops cleanly and prints the payment link; nothing is paid or switched on for you.
 """
 from __future__ import annotations
@@ -27,7 +29,10 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
+import shutil
 import sys
+import tempfile
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -46,6 +51,31 @@ def scene_info(c: Client, scene_id: str) -> tuple[list[str], str]:
         j = c.wait(j["job_id"], timeout=600)
     info = j.get("info") or {}
     return [cam["name"] for cam in info.get("cameras", []) if cam.get("name")], str(info.get("active_camera") or "")
+
+
+def file_name(camera: str) -> str:
+    """A camera name as a file name (no path separators or characters Windows refuses)."""
+    return re.sub(r'[\\/:*?"<>|\x00-\x1f]+', "_", camera).strip(" .") or "camera"
+
+
+def save_by_camera(c: Client, job_id: str, done: dict, cameras: list[str], folder: Path) -> list[str]:
+    """Download one job into a scratch folder and save each image as <camera>.<ext> in folder. Returns the cameras saved.
+    Every job names its images frame_0001.png, frame_0002.png...; the job's camera_files says which is which camera."""
+    files = done.get("camera_files") or {}
+    folder.mkdir(parents=True, exist_ok=True)
+    saved: list[str] = []
+    with tempfile.TemporaryDirectory() as tmp:
+        got = {p.name: p for p in c.download(job_id, tmp, only="frames") or [] if Path(p).is_file()}
+        for cam in cameras:
+            name = files.get(cam)
+            if name is None and len(cameras) == 1 and len(got) == 1:
+                name = next(iter(got))                  # one camera, one image (--active-camera)
+            src = got.get(name or "")
+            if src is None:
+                continue
+            shutil.copyfile(src, folder / (file_name(cam) + src.suffix))
+            saved.append(cam)
+    return saved
 
 
 def job_key(sha: str, cams: list[str], frame: int, attempt: int) -> str:
@@ -113,32 +143,37 @@ def main() -> int:
         return 0
 
     # 3. submit and wait, 4 at a time; the idempotency key makes a re-run pick up the same jobs
-    def run(j: dict) -> tuple[dict, str]:
+    def run(j: dict) -> tuple[dict, list[str], str]:
         try:
             r = c.submit(j["scene_id"], kind="final", frame_start=a.frame, frame_end=a.frame, **j["send"], **look,
                          idempotency_key=j["key"], max_yen=int(per_file[j["scene_id"]] * len(j["cameras"]) * 3) + 10)
         except ClientError as exc:
             pay = exc.payment()
             if pay:
-                return j, "payment:" + str(pay.get("checkout_url") or "")
-            return j, f"error: {exc}"
+                return j, [], "payment:" + str(pay.get("checkout_url") or "")
+            return j, [], f"error: {exc}"
         done = c.wait(r["job_id"], timeout=6 * 3600)
         if done["status"] != "done":
-            return j, f"{done['status']}: {(done.get('failure') or {}).get('reason') or done.get('error') or ''}"[:200]
-        c.download(r["job_id"], j["folder"])
-        with lock:
-            done_map.setdefault(f"{j['blend']}@{a.frame}", []).extend(j["cameras"])
-            a.out.mkdir(parents=True, exist_ok=True)
-            manifest.write_text(json.dumps(done_map, indent=1))
-        return j, "ok"
+            return j, [], f"{done['status']}: {(done.get('failure') or {}).get('reason') or done.get('error') or ''}"[:200]
+        saved = save_by_camera(c, r["job_id"], done, j["cameras"], j["folder"])
+        if saved:
+            with lock:
+                done_map.setdefault(f"{j['blend']}@{a.frame}", []).extend(saved)
+                a.out.mkdir(parents=True, exist_ok=True)
+                manifest.write_text(json.dumps(done_map, indent=1))
+        missing = [cam for cam in j["cameras"] if cam not in saved]
+        if missing:
+            return j, saved, f"not saved: {', '.join(missing)} (run again to fetch them; no second render)"
+        return j, saved, "ok"
 
     t0, ok, failed, pay = time.time(), 0, [], ""
     with ThreadPoolExecutor(PARALLEL) as pool:
         futs = [pool.submit(run, j) for j in jobs]
         for f in as_completed(futs):
-            j, res = f.result()
+            j, saved, res = f.result()
+            ok += len(saved)
             if res == "ok":
-                ok += len(j["cameras"])
+                pass
             elif res.startswith("payment:"):
                 pay = res[8:]
                 failed.append((j, "balance ran out"))

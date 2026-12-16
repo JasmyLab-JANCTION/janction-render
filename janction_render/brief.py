@@ -77,6 +77,19 @@ PRESET_FINALS: dict[str, dict[str, Any]] = {
 }
 
 
+# 12/16: camera_move（受付の jobs.CAMERA_MOVES）で試し描きした後の仕上げの説明。「360-degree turntable」と言うと、
+# 試した動きと違う動画だと読める（レシピ 05: arc で試したのに final_estimate と next_actions が 1 周を勧めた）
+CAMERA_MOVE_WHAT = {"arc": "an 80-degree arc around the subject", "push_in": "a push-in toward the subject",
+                    "pull_back": "a pull-back from the subject", "rise": "a rising camera move"}
+
+
+def _move_what(body: dict[str, Any], fallback: str) -> str:
+    mv = body.get("camera_move")
+    if mv in CAMERA_MOVE_WHAT:
+        return f"{CAMERA_MOVE_WHAT[mv]} (MP4, the move in the preview, not a full turn)"
+    return fallback
+
+
 DEFAULT_FRAME_RANGE = [1, 250]       # Blender の初期のコマ範囲（台本が触っていないしるし）
 COMPARE_PICK = "<the light the user picked: studio | sunset | overcast | night>"
 
@@ -257,7 +270,8 @@ def final_offers(j: dict[str, Any], scene_range: list[int] | tuple[int, int] | N
         return []
     p = j.get("params") or {}
     if base.get("preset"):
-        return [{"id": "preset", "what": PRESET_FINALS[base["preset"]]["what"], "body": base}]
+        what = PRESET_FINALS[base["preset"]]["what"]
+        return [{"id": "preset", "what": _move_what(base, what) if base["preset"] != "product" else what, "body": base}]
     if base.get("cameras"):
         return [{"id": "cameras", "what": f"frame {base.get('frame_start')} from {len(base['cameras'])} cameras, one PNG each",
                  "body": base}]
@@ -272,7 +286,7 @@ def final_offers(j: dict[str, Any], scene_range: list[int] | tuple[int, int] | N
         return [{"id": "still", "body": base, "what": f"frame {base['frame_start']} in the light the user picks",
                  "choose": {"environment": list(p["compare"])}}]
     if base.get("orbit"):
-        return [{"id": "turntable", "body": base, "what": f"one {base.get('orbit_frames') or 24}-frame turntable"}]
+        return [{"id": "turntable", "body": base, "what": _move_what(base, f"one {base.get('orbit_frames') or 24}-frame turntable")}]
     frames = sorted(int(x) for x in (j.get("frames") or []) if isinstance(x, (int, float))) or [int(base.get("frame_start") or 1)]
     first = frames[0]
     still = {**base, "frame_start": first, "frame_end": first, "output": "png"}
@@ -501,7 +515,7 @@ def preview_presentation(j: dict[str, Any], fu: dict[str, Any] | None, image_url
             do = (f"Ask which light ({' / '.join(p['compare'])}), then render the final in full quality ({fe.get('what')}, "
                   f"{fe.get('size')}) with environment=<the pick>")
         actions.append({"do": do, "tool": "render_final", "args": args, **extra, "time": fe.get("human"), "price": _price_words(fe)})
-    if turntable and not p.get("orbit") and not p.get("cameras") and not p.get("variations"):
+    if turntable and not p.get("orbit") and not p.get("cameras") and not p.get("variations") and not p.get("camera_move"):
         actions.append({"do": "Make a 360-degree turntable video", "tool": "render_final",
                         "args": {"scene_id": sid, "preset": "turntable"}, "time": turntable.get("human"),
                         "price": _price_words(turntable)})
@@ -553,7 +567,8 @@ def _human_ja(est: dict[str, Any]) -> str:
     if human.startswith("nothing to render"):
         # 12/10: 描き終えたコマを写すだけのとき（frame_retry.estimate_frames）。英語のまま日本語の文に混ぜない
         return "描くコマは無く、写して仕上げるだけ"
-    m = re.search(r"(\d+)\s*(second|minute|hour)", human)
+    # 12/15: 小数の時間（"about 2.1 hours"）の小数点より後ろだけを拾い「約 1 時間」と言っていた（1.7 時間→「約 7 時間」）。小数ごと拾う
+    m = re.search(r"(?<![\d.])(\d+(?:\.\d+)?)\s*(second|minute|hour)", human)
     if m:
         unit = {"second": "秒", "minute": "分", "hour": "時間"}[m.group(2)]
         return f"約 {m.group(1)} {unit}"
@@ -563,6 +578,9 @@ def _human_ja(est: dict[str, Any]) -> str:
     if isinstance(wall, (int, float)) and wall > 0:
         return "約 " + _wall_text(wall, "ja")
     return human
+
+
+SHORT_JOB_FRAMES = 10     # 12/16: これ以下のコマ数の仕上げには「連続 10 コマで試して」を言わない（server/final_trial.DEFAULT_FRAMES と同じ）
 
 
 def estimate_tell(est: dict[str, Any] | None) -> dict[str, str]:
@@ -585,6 +603,16 @@ def estimate_tell(est: dict[str, Any] | None) -> dict[str, str]:
     else:
         money_ja = money_en = ""
     human_ja = _human_ja(est)
+    frames = est.get("frames")
+    if measured is False and isinstance(frames, int) and 0 < frames <= SHORT_JOB_FRAMES:
+        # 12/16: 1 枚・4 方向・10 コマ以下は、連続 10 コマの試しが仕事の全部になる。レシピ 01・08・10 で静止画にも
+        # 「連続 10 コマを描いてから見積もり直して」と出た。未計測とは言うが、別の試しは勧めない
+        inner_ja = "・".join(x for x in (human_ja, money_ja) if x)
+        inner_en = ", ".join(x for x in (human, money_en) if x)
+        return {"tell_user_ja": (f"未計測の見込み（{inner_ja}）。{frames} コマの短い仕事なので、別の試しは要りません"
+                                 "（この仕上げがそのまま実測になります）"),
+                "tell_user": (f"preliminary, not measured on the final path ({inner_en}); a short job of {frames} "
+                              f"frame{'' if frames == 1 else 's'} needs no separate test: this render is the measurement")}
     if measured is False:
         inner_ja = "・".join(x for x in (human_ja, money_ja) if x)
         inner_en = ", ".join(x for x in (human, money_en) if x)

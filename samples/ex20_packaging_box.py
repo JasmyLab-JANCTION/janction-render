@@ -118,15 +118,15 @@ def box(x, w, d, h, color, name, title, sub, yaw=0.0):
     scene.collection.objects.link(pivot)
     pivot.location = (x, 0, 0)
     pivot.rotation_euler = (0, 0, yaw)
-    b = add("primitive_cube_add", f"Body_{name}", card, size=1, location=(0, 0, h / 2))
+    b = add("primitive_cube_add", f"Body_{name}", card, size=2, location=(0, 0, h / 2))
     b.scale = (w / 2, d / 2, h / 2)
     bev = b.modifiers.new("Bevel", "BEVEL")
     bev.width = 0.012
     bev.segments = 4
     panel = material(f"Print_{name}", color, roughness=0.5)
-    p = add("primitive_cube_add", f"Panel_{name}", panel, size=1, location=(0, -d / 2 - 0.004, h * 0.62))
+    p = add("primitive_cube_add", f"Panel_{name}", panel, size=2, location=(0, -d / 2 - 0.004, h * 0.62))
     p.scale = (w / 2 * 0.86, 0.004, h / 2 * 0.5)
-    t1 = text(title, f"Title_{name}", ink, (0, -d / 2 - 0.012, h * 0.72), size=w * 0.22, extrude=0.004)
+    t1 = text(title, f"Title_{name}", ink, (0, -d / 2 - 0.012, h * 0.72), size=w * 0.15, extrude=0.004)
     t2 = text(sub, f"Sub_{name}", ink, (0, -d / 2 - 0.012, h * 0.5), size=w * 0.1, extrude=0.003)
     for ob in (b, p, t1, t2):
         ob.parent = pivot
@@ -137,4 +137,4 @@ box(-0.95, 1.4, 0.45, 2.0, (0.95, 0.55, 0.15), "A", "OAT CRUNCH", "whole grain, 
 box(0.95, 1.2, 0.4, 1.7, (0.25, 0.55, 0.85), "B", "RICE POP", "lightly sweet, 400 g", yaw=-0.18)
 light("Key", "AREA", (3.0, -3.5, 4.0), 400, target=(0, 0, 1.0), size=2.5)
 light("Fill", "AREA", (-3.5, -2.0, 2.5), 150, target=(0, 0, 1.0), size=3.0)
-camera((0.4, -6.0, 1.7), (0.0, 0.0, 1.0), lens=65)
+camera((0.4, -6.0, 1.7), (0.0, 0.0, 1.0), lens=45)

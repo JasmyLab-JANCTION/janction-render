@@ -37,10 +37,15 @@ Everything that moves must return to its start on frame N + 1, outside the range
 
 ```python
 import bpy, math
-bpy.context.preferences.edit.keyframe_new_interpolation_type = "LINEAR"   # constant speed, no ease at the seam
 N = 120                                                                       # 4 s at 30 fps
 pivot.rotation_euler = (0, 0, 0);        pivot.keyframe_insert("rotation_euler", frame=1)
 pivot.rotation_euler = (0, 0, math.tau); pivot.keyframe_insert("rotation_euler", frame=N + 1)
+from bpy_extras import anim_utils   # constant speed, no ease at the seam: make the keys LINEAR after inserting them
+for ob in (pivot,):                  # (the keyframe_new_interpolation_type preference does not reach keyframe_insert in 5.x)
+    ad = ob.animation_data
+    for fc in anim_utils.action_get_channelbag_for_slot(ad.action, ad.action_slot).fcurves:
+        for k in fc.keyframe_points:
+            k.interpolation = "LINEAR"
 ```
 
 Avoid motion that cannot close: simulations, noise modifiers without a loop, particles, and camera moves that end
@@ -271,7 +276,6 @@ cam.rotation_euler = (math.radians(84), 0, 0)
 s.camera = cam
 
 # Exact loop: one full turn of the group and two turns of the inner ring land on frame FRAMES + 1.
-bpy.context.preferences.edit.keyframe_new_interpolation_type = "LINEAR"
 pivot.rotation_euler = (math.radians(12), 0, 0)
 pivot.keyframe_insert("rotation_euler", frame=1)
 pivot.rotation_euler = (math.radians(12), 0, math.tau)
@@ -281,4 +285,10 @@ ring.rotation_euler = (0, 0, 0)
 ring.keyframe_insert("rotation_euler", frame=1)
 ring.rotation_euler = (2 * math.tau, 0, 0)
 ring.keyframe_insert("rotation_euler", frame=FRAMES + 1)
+from bpy_extras import anim_utils   # constant speed, no ease at the seam: make the keys LINEAR after inserting them
+for ob in (pivot, ring):                  # (the keyframe_new_interpolation_type preference does not reach keyframe_insert in 5.x)
+    ad = ob.animation_data
+    for fc in anim_utils.action_get_channelbag_for_slot(ad.action, ad.action_slot).fcurves:
+        for k in fc.keyframe_points:
+            k.interpolation = "LINEAR"
 ```

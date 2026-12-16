@@ -406,11 +406,29 @@ def _script_notes(flavor: str) -> str:
     return (" Blender 5.0 API notes: materials are node-based, so set a colour on the Principled BSDF "
             "(mat.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (r, g, b, 1)); mat.diffuse_color only "
             "affects the viewport; do not set Material.use_nodes. Animate with obj.keyframe_insert() (action.fcurves no longer "
-            "exists; set bpy.context.preferences.edit.keyframe_new_interpolation_type = 'LINEAR' first for constant speed). "
+            "exists; for constant speed set the keys to LINEAR after inserting them, through bpy_extras.anim_utils.action_get_channelbag_for_slot(ad.action, ad.action_slot).fcurves; the keyframe_new_interpolation_type preference does not "
+            "apply in 5.x). "
             "Build the scene, camera and frame range only; leave resolution, samples and denoising to the service. Helpers: "
             "`import jr_assets`, then jr_assets.frame_camera(margin=1.1) points the camera at every object and fits them in the "
             "frame; jr_assets.import_model('<id>'), jr_assets.material('<id>') and jr_assets.world_hdri('<id>') use Poly Haven "
-            f"assets passed in {_assets_param(flavor)}.")
+            f"assets passed in {_assets_param(flavor)}." + _splat_note(flavor))
+
+
+# 12/15 スクリプトの素材のスキャン（受付の旗 JR_SPLAT_ASSETS＋JR_GAUSSIAN_SPLAT、server/splat.py）。道具の説明に無かったので、
+# 全員に開けた後に新しい AI に頼ませると、場面を読む仕事で jr_assets を一覧し、引数を見ようとして import inspect を書いて
+# 受付の違反に数えられた（12/15 本番）。引数まで書く。リモートは旗が全員に ON のときだけ（運営だけ・OFF の間は言わない）。
+# stdio は CLI の --asset と同じく、いつも書く（受けるかは受付が決める）
+SPLAT_ASSET_FLAGS = ("JR_SPLAT_ASSETS", "JR_GAUSSIAN_SPLAT")
+
+
+def _splat_note(flavor: str) -> str:
+    from .mcp_common import flag_on
+    if flavor == "remote" and not all(flag_on(f) for f in SPLAT_ASSET_FLAGS):
+        return ""
+    subject = " subject_only=True on the render removes the scan's surroundings." if flag_on("JR_SPLAT_SUBJECT") else ""
+    return (" jr_assets.import_splat('<name>', location=(0, 0, 0), scale=1.0, rotation=(0, 0, 0)) loads a phone scan "
+            f"(Gaussian splat .spz or 3DGS .ply) passed in {_assets_param(flavor)} next to your own objects and returns it "
+            "(rotation in radians); the render switches to Blender 5.3 for it." + subject)
 
 
 def param_docs(flavor: str, wait_cap_s: int = 50) -> dict[str, str]:

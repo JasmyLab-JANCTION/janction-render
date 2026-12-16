@@ -108,7 +108,7 @@ VALUES = [12, 18, 15, 22, 27, 31, 29, 35, 40, 38, 44, 51]
 LABELS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 base = material("Base", (0.92, 0.92, 0.9), roughness=0.6)
 ink = material("Ink", (0.1, 0.1, 0.12), roughness=0.5)
-plate = add("primitive_cube_add", "Base", base, size=1, location=(0, 0, -0.1))
+plate = add("primitive_cube_add", "Base", base, size=2, location=(0, 0, -0.1))
 plate.scale = (8.0, 2.4, 0.1)
 vmax = max(VALUES)
 for i, (v, lab) in enumerate(zip(VALUES, LABELS)):
@@ -117,7 +117,7 @@ for i, (v, lab) in enumerate(zip(VALUES, LABELS)):
     m = material(f"Bar{i}", col, roughness=0.35)
     h = 0.4 + 5.0 * t
     x = -6.9 + i * 1.25
-    bar = add("primitive_cube_add", f"Bar_{lab}", m, size=1, location=(x, 0, h / 2))
+    bar = add("primitive_cube_add", f"Bar_{lab}", m, size=2, location=(x, 0, h / 2))
     bar.scale = (0.45, 0.45, h / 2)
     bev = bar.modifiers.new("Bevel", "BEVEL")
     bev.width = 0.04

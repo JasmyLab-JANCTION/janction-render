@@ -39,7 +39,7 @@ from mcp.types import ToolAnnotations
 from janction_render.brief import review_reply
 from janction_render.decision_words import SMALLER_IS_USERS_CHOICE
 from janction_render.brief import brief as _brief, estimate_brief, final_body_after_preview, followup_after_preview, \
-    next_after_preview, trim, PRESENT_FIRST, preview_presentation, turntable_estimate, estimate_tell, done_tell, \
+    next_after_preview, trim, PRESENT_FIRST, preview_presentation, turntable_estimate, estimate_tell, done_tell, SHORT_JOB_FRAMES, \
     VARIANTS_NEXT, critic_next, final_estimate_text
 from janction_render.client import Client, ClientError, parse_frames
 from janction_render.client import check_local_files, safe_name  # 11/10 監査
@@ -89,7 +89,7 @@ mcp = MCPServer(
         "Every finished preview also returns final_estimate (how long the same scene takes as a final render) and quota_left_today: say both before asking the user. "
         "cameras=['CamA','CamB',...] renders the same frame from several named cameras in ONE job (preview: tiled in one sheet; final: one PNG per camera, camera_files maps names to files): use it for product shots from fixed angles instead of one job per camera. "
         "Blender 5.0, 5.2 or 5.3 with Cycles on GPU (a .blend opens with the version it was saved in; scripts and 3D files use 5.0 unless blender='5.2' or '5.3'; blender='4.5', '4.2' or '3.6' picks an older Blender, and a script that stops on Blender 5 because of an older API is rendered again on 4.5, 4.2 or 3.6 automatically); engine='eevee' switches to EEVEE "
-        "(about two-thirds of the Cycles per-frame cost on longer animations; every GPU chunk pays about 7-9 s of loading and shader compilation, so below about 100 frames Cycles is usually as cheap or cheaper, and previews stay on Cycles); output='png'|'exr' returns frames, 'mp4'|'webm'|'prores' a video. Blender 5.0 API notes for scripts: materials always use nodes, so set a color on the Principled BSDF (mat.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (r, g, b, 1)); mat.diffuse_color only affects the viewport. Animate with obj.keyframe_insert(); obj.animation_data.action.fcurves no longer exists (set bpy.context.preferences.edit.keyframe_new_interpolation_type='LINEAR' before inserting keyframes for constant-speed motion); do not set Material.use_nodes; leave resolution, samples and denoising to the service. Inputs: a .blend, a bpy "
+        "(about two-thirds of the Cycles per-frame cost on longer animations; every GPU chunk pays about 7-9 s of loading and shader compilation, so below about 100 frames Cycles is usually as cheap or cheaper, and previews stay on Cycles); output='png'|'exr' returns frames, 'mp4'|'webm'|'prores' a video. Blender 5.0 API notes for scripts: materials always use nodes, so set a color on the Principled BSDF (mat.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (r, g, b, 1)); mat.diffuse_color only affects the viewport. Animate with obj.keyframe_insert(); obj.animation_data.action.fcurves no longer exists (for constant-speed motion set the keys to LINEAR after inserting them: from bpy_extras import anim_utils; ad = obj.animation_data; for fc in anim_utils.action_get_channelbag_for_slot(ad.action, ad.action_slot).fcurves: for k in fc.keyframe_points: k.interpolation = 'LINEAR'. The keyframe_new_interpolation_type preference does not reach keyframe_insert in 5.x); do not set Material.use_nodes; leave resolution, samples and denoising to the service. Inputs: a .blend, a bpy "
         "script, or a 3D file (FBX, glTF/GLB, USD, OBJ, STL, PLY, Alembic) that is imported into an empty scene; images "
         "and other assets can be sent with the scene (assets=[...]). environment='studio'|'sunset'|'overcast'|'night' "
         "lights the scene with a bundled HDRI for a good-looking first render. Inputs and results are deleted 24 hours "
@@ -244,6 +244,11 @@ def _scene_name_of(c: Client, scene_id: str) -> Optional[str]:
         name = ""
     _SCENE_NAMES[scene_id] = name
     return name or None
+
+
+def _still_output(j: dict[str, Any]) -> bool:
+    """仕上げが動画でなくコマ（PNG・EXR）で返る仕事か（受付が auto を決めた後の params.output）。"""
+    return str((j.get("params") or {}).get("output") or "").lower() in ("png", "exr")
 
 
 def _video_output(j: dict[str, Any]) -> Optional[str]:
@@ -947,7 +952,8 @@ def render_estimate(scene_id: Annotated[str, D("scene_id", "")] = "",
     out["kind"] = kind
     out.update(estimate_tell(est))      # docs/101 RCV-01: 測った見積もりは壁時計と円の 1 文、未計測は「未計測の見込み」
     nxt = mcp_common.estimate_next(est) + mcp_common.auto_samples_estimate_next(est)
-    if (est.get("calibration") or {}).get("final_path_measured") is False and kind == "final":
+    short = isinstance(est.get("frames"), int) and 0 < est["frames"] <= SHORT_JOB_FRAMES     # 12/16: 1 枚・4 方向に連続 10 コマを勧めない
+    if (est.get("calibration") or {}).get("final_path_measured") is False and kind == "final" and not short:
         # 11/9 旗 JR_FINAL_TEST: 道具の一覧に test が出ていれば、その試し描き（render_final の test）を勧める
         how = ("render_final with test='contiguous' (the same arguments) renders 10 contiguous frames on the final path and "
                "estimates the full range again from them" if "test" not in OPT_IN_NOW["render_final"][0] else
@@ -1111,6 +1117,10 @@ def render_final(
     if cameras:
         brief["next"] = (f"tell the user it will take {est.get('human', 'a few minutes')}; then render_status(job_id) "
                          "until status is done, then render_download(job_id, only='frames'); camera_files says which PNG is which camera")
+    elif _still_output(j):
+        # 12/16: PNG・EXR の仕上げ（1 枚・商品写真の 4 枚）に「only='mp4' で動画を」と言っていた（レシピ 08）
+        brief["next"] = (f"tell the user it will take {est.get('human', 'a few minutes')}; then render_status(job_id) "
+                         "until status is done, then render_download(job_id, only='frames') for the images")
     else:
         brief["next"] = (f"tell the user it will take {est.get('human', 'a few minutes')}; then render_status(job_id) "
                          "until status is done, then render_download(job_id, only='mp4') for the video")

@@ -105,7 +105,23 @@ def world(color=(0.02, 0.02, 0.03), strength=1.0):
     return w
 
 world((0.01, 0.01, 0.015))
-bpy.context.preferences.edit.keyframe_new_interpolation_type = "LINEAR"
+def linear_keys(ob):
+    """Constant speed: set this object's keys to LINEAR after inserting them. In Blender 5.x the new-keyframe preference
+    (keyframe_new_interpolation_type) does not reach keyframe_insert, and action.fcurves is gone: the curves are in the
+    action's channelbag."""
+    ad = ob.animation_data
+    if ad is None or ad.action is None:
+        return
+    curves = getattr(ad.action, "fcurves", None)
+    if not curves:
+        from bpy_extras import anim_utils
+        bag = anim_utils.action_get_channelbag_for_slot(ad.action, ad.action_slot)
+        curves = bag.fcurves if bag else []
+    for fc in curves:
+        for k in fc.keyframe_points:
+            k.interpolation = "LINEAR"
+
+
 metal = material("Brushed", (0.9, 0.78, 0.45), roughness=0.3, metallic=1.0)
 floor = material("Floor", (0.05, 0.05, 0.06), roughness=0.25)
 
@@ -126,6 +142,7 @@ pivot.rotation_euler = (0, 0, 0)
 pivot.keyframe_insert("rotation_euler", frame=1)
 pivot.rotation_euler = (0, 0, 2 * math.pi)
 pivot.keyframe_insert("rotation_euler", frame=49)
+linear_keys(pivot)
 
 light("Key", "AREA", (4.0, -4.0, 5.0), 900, target=(0, 0, 1.9), size=3.0)
 light("Rim", "AREA", (-4.0, 4.0, 4.0), 500, target=(0, 0, 1.9), size=2.0, color=(0.7, 0.8, 1.0))

@@ -117,19 +117,19 @@ walk = add("primitive_plane_add", "Path", path, size=1, location=(2.5, -6, 0.005
 walk.scale = (1.4, 6, 1)
 
 # two stacked volumes, a flat roof slab and a canopy over the door
-lower = add("primitive_cube_add", "Lower", concrete, size=1, location=(0, 0, 1.5))
+lower = add("primitive_cube_add", "Lower", concrete, size=2, location=(0, 0, 1.5))
 lower.scale = (5.0, 4.0, 1.5)
-upper = add("primitive_cube_add", "Upper", dark, size=1, location=(-1.0, 0.5, 4.3))
+upper = add("primitive_cube_add", "Upper", dark, size=2, location=(-1.0, 0.5, 4.3))
 upper.scale = (3.6, 3.2, 1.3)
-roof = add("primitive_cube_add", "Roof", concrete, size=1, location=(-1.0, 0.5, 5.7))
+roof = add("primitive_cube_add", "Roof", concrete, size=2, location=(-1.0, 0.5, 5.7))
 roof.scale = (3.9, 3.5, 0.12)
-canopy = add("primitive_cube_add", "Canopy", dark, size=1, location=(2.6, -2.6, 3.05))
+canopy = add("primitive_cube_add", "Canopy", dark, size=2, location=(2.6, -2.6, 3.05))
 canopy.scale = (1.6, 1.4, 0.08)
 
 
 def window(x, y, z, w, h, along_y=False):
-    pane = add("primitive_cube_add", "Pane", glass, size=1, location=(x, y, z))
-    fr = add("primitive_cube_add", "Frame", frame, size=1, location=(x, y, z))
+    pane = add("primitive_cube_add", "Pane", glass, size=2, location=(x, y, z))
+    fr = add("primitive_cube_add", "Frame", frame, size=2, location=(x, y, z))
     if along_y:
         pane.scale = (0.02, w / 2, h / 2)
         fr.scale = (0.015, w / 2 + 0.06, h / 2 + 0.06)
@@ -142,7 +142,7 @@ window(-2.0, -4.02, 1.6, 3.2, 2.0)
 window(1.8, -4.02, 1.4, 2.0, 1.6)
 window(-1.0, -2.72, 4.3, 4.4, 1.6)
 window(5.02, -1.0, 1.5, 2.2, 1.4, along_y=True)
-door = add("primitive_cube_add", "Door", dark, size=1, location=(3.4, -4.02, 1.1))
+door = add("primitive_cube_add", "Door", dark, size=2, location=(3.4, -4.02, 1.1))
 door.scale = (0.5, 0.03, 1.1)
 
 

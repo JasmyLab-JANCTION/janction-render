@@ -12,6 +12,7 @@ python render_many.py house_day.blend house_night.blend --yes        # day and n
 ```
 
 - Each .blend is uploaded once. Up to 8 cameras share one job, and 4 jobs run at a time.
+- Images are saved as `renders/<file name>/<camera name>.png` (the file's own format), one per camera.
 - The whole batch is estimated before anything starts; `--max-yen` stops it if the total is higher.
 - Running the same command again resumes: saved cameras are skipped, jobs already sent are not rendered or charged twice.
 - If the balance runs out, it stops and prints the top-up link. Nothing is paid or switched on for you.
