@@ -1,0 +1,61 @@
+{
+  "measured_on": "2026-12-17",
+  "agent": "Codex CLI 0.177.4 (codex exec, model gpt-6.3-astra, reasoning effort medium), with the JANCTION Render plugin connected",
+  "service": "JANCTION Render (https://render.janction.jp), the public service, through its remote MCP server",
+  "step_1_scene_previews_and_price": {
+    "prompt": "Build a modern two-storey house in Blender: large glass walls, a flat roof, a pool in front, a garden with trees, and warm light inside. Time of day: blue hour, just after sunset. Make every shape and material in the script, with no downloaded assets. Render a preview with janction-render, fix what the preview's verdict reports, and preview again if needed. Then tell me the time and price of a 1920x1080 final. I approve that final now if it costs 5 JPY or less: render it, check that the job status is done, and give me the job id and the download link.",
+    "seconds_from_prompt_to_answer": 246,
+    "previews": [
+      {
+        "job_id": "j_25d7d85e21a34737",
+        "status": "done",
+        "size": "960x540",
+        "samples": 20,
+        "gpu_seconds": 3.62,
+        "verdict": "ok",
+        "score": 100
+      },
+      {
+        "job_id": "j_fd492befa5dc4a06",
+        "status": "done",
+        "size": "960x540",
+        "samples": 24,
+        "gpu_seconds": 3.71,
+        "verdict": "ok",
+        "score": 100
+      },
+      {
+        "job_id": "j_e30c4af0260a40c2",
+        "status": "done",
+        "size": "1280x720",
+        "samples": 32,
+        "gpu_seconds": 4.46,
+        "verdict": "ok",
+        "score": 100
+      }
+    ],
+    "estimate_for_the_final": {
+      "time": "about 10 seconds",
+      "estimated_jpy": 1
+    },
+    "what_happened": "Codex wrote the script, previewed it three times and gave the time and the price. It did not start the final: in `codex exec` Codex could not show its approval prompt for `render_final`, and Codex said so instead of claiming a render (\"No final job started or charge was incurred\")."
+  },
+  "step_2_final": {
+    "prompt": "Use the janction-render tools. Render the final of the scene with scene_id f_20bc4fd1dffd414b: 1 frame, 1920x1080, Cycles, 256 samples, PNG. I approve this final now up to 5 JPY (the estimate was 1 JPY). After it is submitted, check render_status until the status is done, then give me the job id, the GPU seconds, the charge and the download link. Do not write or run any local commands.",
+    "note": "run with --approve-for-me, so Codex could approve the paid tool call itself",
+    "seconds_from_prompt_to_answer": 51,
+    "job_id": "j_789a9d8e4b924311",
+    "status": "done",
+    "delivery_check": "deliverable",
+    "size": "1920x1080",
+    "samples": 256,
+    "gpu_seconds": 11.82,
+    "seconds_from_submit_to_done": 13,
+    "charged_jpy": 2
+  },
+  "files": {
+    "scene.py": "the script exactly as Codex sent it for its last preview (not edited)",
+    "preview.webp": "the final, resized from 1920x1080 to 1600x900"
+  },
+  "licence": "MIT"
+}

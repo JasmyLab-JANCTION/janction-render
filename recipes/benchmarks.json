@@ -1,0 +1,104 @@
+{
+  "measured_on": "2026-12-17",
+  "service": "https://render.janction.jp",
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell",
+  "total": {
+    "gpu_seconds": 417.6,
+    "charged_jpy": 27
+  },
+  "recipes": [
+    {
+      "recipe": "architecture",
+      "output": {
+        "kind": "PNG still",
+        "size": "1920x1080",
+        "frames": 1,
+        "samples": 256,
+        "denoise": true
+      },
+      "gpu_seconds": 7.46,
+      "seconds_from_submit_to_done": 8.2,
+      "charged_jpy": 1,
+      "job_id": "j_561c4390ec2c4267",
+      "previews_before_the_final": 5
+    },
+    {
+      "recipe": "interior",
+      "output": {
+        "kind": "PNG still",
+        "size": "1920x1080",
+        "frames": 1,
+        "samples": 256,
+        "denoise": true
+      },
+      "gpu_seconds": 13.5,
+      "seconds_from_submit_to_done": 14.5,
+      "charged_jpy": 2,
+      "job_id": "j_011b949b04214445",
+      "previews_before_the_final": 4
+    },
+    {
+      "recipe": "product",
+      "output": {
+        "kind": "PNG still",
+        "size": "1920x1080",
+        "frames": 1,
+        "samples": 384,
+        "denoise": true
+      },
+      "gpu_seconds": 6.92,
+      "seconds_from_submit_to_done": 7.8,
+      "charged_jpy": 1,
+      "job_id": "j_a3b63211dd744940",
+      "previews_before_the_final": 2
+    },
+    {
+      "recipe": "turntable",
+      "output": {
+        "kind": "MP4 video",
+        "size": "1280x720",
+        "frames": 96,
+        "fps": 24,
+        "samples": 96,
+        "denoise": true
+      },
+      "gpu_seconds": 182.48,
+      "seconds_from_submit_to_done": 55.5,
+      "charged_jpy": 10,
+      "job_id": "j_ce6b5746d492473d",
+      "previews_before_the_final": 2
+    },
+    {
+      "recipe": "game-assets",
+      "output": {
+        "kind": "PNG still",
+        "size": "1920x1080",
+        "frames": 1,
+        "samples": 256,
+        "denoise": true
+      },
+      "gpu_seconds": 5.21,
+      "seconds_from_submit_to_done": 7.8,
+      "charged_jpy": 1,
+      "job_id": "j_9084937e0f2c43e7",
+      "previews_before_the_final": 2
+    },
+    {
+      "recipe": "motion-graphics",
+      "output": {
+        "kind": "MP4 video",
+        "size": "1280x720",
+        "frames": 96,
+        "fps": 24,
+        "samples": 96,
+        "denoise": true
+      },
+      "gpu_seconds": 201.99,
+      "seconds_from_submit_to_done": 60.1,
+      "charged_jpy": 12,
+      "job_id": "j_d06afbcba96446a6",
+      "previews_before_the_final": 1
+    }
+  ],
+  "price_note": "charged_jpy is what the service charged for this run. The rate on that day was 0.1 JPY per GPU-second; time on a GPU shared with other parts of the same job is divided between them, so a video can be charged less than gpu_seconds x rate. Current prices: https://render.janction.jp/pricing"
+}

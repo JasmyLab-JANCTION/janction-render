@@ -1,18 +1,87 @@
 # JANCTION Render
 
-Render Blender on cloud GPUs straight from Claude Code, Codex, Grok Build or ChatGPT: no GPU and no Blender install, and every
-preview comes back with what is wrong and the bpy code to fix it.
+**Give your AI agent a GPU for 3D creation.**
+
+Create and render 3D scenes with Codex, ChatGPT, Claude and other AI agents. No local Blender. No GPU required.
+
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](https://github.com/JasmyLab-JANCTION/janction-render/blob/main/LICENSE)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://pypi.org/project/janction-render/)
+[![MCP server](https://img.shields.io/badge/MCP-server-6f42c1.svg)](https://render.janction.jp/blender-mcp)
+[![Cloud GPU](https://img.shields.io/badge/cloud%20GPU-NVIDIA%20RTX%20PRO%206000-76b900.svg)](https://render.janction.jp/facts)
+[![PyPI](https://img.shields.io/pypi/v/janction-render.svg)](https://pypi.org/project/janction-render/)
+[![Free skills](https://img.shields.io/badge/skills-14%20free%20(MIT)-orange.svg)](https://github.com/JasmyLab-JANCTION/janction-render/tree/main/plugins/render-skills)
+[![JasmyLab-JANCTION/janction-render MCP server](https://glama.ai/mcp/servers/JasmyLab-JANCTION/janction-render/badges/score.svg)](https://glama.ai/mcp/servers/JasmyLab-JANCTION/janction-render)
+
+<table>
+<tr>
+<td width="33%" valign="top"><a href="https://github.com/JasmyLab-JANCTION/janction-render/tree/main/recipes/architecture"><img src="https://raw.githubusercontent.com/JasmyLab-JANCTION/janction-render/main/recipes/architecture/preview.webp" alt="Modern house at blue hour, rendered on JANCTION Render"></a><br><b>Modern house at blue hour</b><br>1920x1080 still · 7.46 GPU-seconds</td>
+<td width="33%" valign="top"><a href="https://github.com/JasmyLab-JANCTION/janction-render/tree/main/recipes/interior"><img src="https://raw.githubusercontent.com/JasmyLab-JANCTION/janction-render/main/recipes/interior/preview.webp" alt="Sunlit living room, rendered on JANCTION Render"></a><br><b>Sunlit living room</b><br>1920x1080 still · 13.5 GPU-seconds</td>
+<td width="33%" valign="top"><a href="https://github.com/JasmyLab-JANCTION/janction-render/tree/main/recipes/product"><img src="https://raw.githubusercontent.com/JasmyLab-JANCTION/janction-render/main/recipes/product/preview.webp" alt="Perfume bottle hero shot, rendered on JANCTION Render"></a><br><b>Perfume bottle hero shot</b><br>1920x1080 still · 6.92 GPU-seconds</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><a href="https://github.com/JasmyLab-JANCTION/janction-render/tree/main/recipes/turntable"><img src="https://raw.githubusercontent.com/JasmyLab-JANCTION/janction-render/main/recipes/turntable/preview.webp" alt="Wristwatch 360-degree turntable, rendered on JANCTION Render"></a><br><b>Wristwatch 360-degree turntable</b><br>MP4, 96 frames · 182.48 GPU-seconds</td>
+<td width="33%" valign="top"><a href="https://github.com/JasmyLab-JANCTION/janction-render/tree/main/recipes/game-assets"><img src="https://raw.githubusercontent.com/JasmyLab-JANCTION/janction-render/main/recipes/game-assets/preview.webp" alt="Isometric dungeon treasure room, rendered on JANCTION Render"></a><br><b>Isometric dungeon treasure room</b><br>1920x1080 still · 5.21 GPU-seconds</td>
+<td width="33%" valign="top"><a href="https://github.com/JasmyLab-JANCTION/janction-render/tree/main/recipes/motion-graphics"><img src="https://raw.githubusercontent.com/JasmyLab-JANCTION/janction-render/main/recipes/motion-graphics/preview.webp" alt="Liquid blobs loop, rendered on JANCTION Render"></a><br><b>Liquid blobs loop</b><br>MP4, 96 frames · 201.99 GPU-seconds</td>
+</tr>
+</table>
+
+Real outputs: each scene was written by an AI agent and rendered on JANCTION's GPUs on 2026-12-17. The stills took
+5 to 14 GPU-seconds each, the two videos about 3 GPU-minutes each.
+Prompt, Blender script, GPU time and price for every one: **[JANCTION AI 3D Recipes](https://github.com/JasmyLab-JANCTION/janction-render/tree/main/recipes)**.
 
 <!-- terms:pricing_pointer_en -->
 For current pricing, free credits, and usage limits, always refer to https://render.janction.jp/pricing and https://render.janction.jp/facts.json. Pricing and limits may change over time.
 <!-- /terms:pricing_pointer_en -->
 
-[![PyPI](https://img.shields.io/pypi/v/janction-render.svg)](https://pypi.org/project/janction-render/)
-[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](https://github.com/JasmyLab-JANCTION/janction-render/blob/main/LICENSE)
-[![Free skills](https://img.shields.io/badge/skills-10%20free%20(MIT)-orange.svg)](https://github.com/JasmyLab-JANCTION/janction-render/tree/main/plugins/render-skills)
-[![JasmyLab-JANCTION/janction-render MCP server](https://glama.ai/mcp/servers/JasmyLab-JANCTION/janction-render/badges/score.svg)](https://glama.ai/mcp/servers/JasmyLab-JANCTION/janction-render)
+## Quick start
 
-![a 360-degree turntable of a bottle, rendered with one command](https://raw.githubusercontent.com/JasmyLab-JANCTION/janction-render/main/examples/one-command/turntable.gif)
+### Codex
+
+```shell
+codex mcp add janction-render --url https://render.janction.jp/mcp
+```
+
+The sign-in page opens right away and makes a free key: there is no account form and nothing to install. Then ask Codex:
+
+> Render a preview of https://github.com/JasmyLab-JANCTION/janction-render/blob/main/recipes/architecture/scene.py
+
+A picture comes back in seconds, with a verdict on what to fix. Now let Codex make a scene of its own:
+
+> Build a modern two-storey house in Blender: large glass walls, a flat roof, a pool in front, a garden with trees, and warm
+> light inside. Time of day: blue hour, just after sunset. Make every shape and material in the script, with no downloaded
+> assets. Render a preview with janction-render, fix what the preview's verdict reports, and preview again if needed. Then
+> tell me the time and price of a 1920x1080 final and wait for my OK.
+
+<a href="https://github.com/JasmyLab-JANCTION/janction-render/tree/main/recipes/architecture/codex"><img src="https://raw.githubusercontent.com/JasmyLab-JANCTION/janction-render/main/recipes/architecture/codex/preview.webp" alt="A modern house at blue hour, written by Codex from this description and rendered on JANCTION Render" width="720"></a>
+
+What Codex made from this description on 2026-12-17: 3 previews and a price in 4 min 6 s, then the 1920x1080 final in 11.82 GPU-seconds.
+[Its script, the exact prompts and the whole run](https://github.com/JasmyLab-JANCTION/janction-render/tree/main/recipes/architecture/codex).
+
+Free to start · No credit card required for the initial credit
+
+### Claude Code
+
+```shell
+claude mcp add --transport http janction-render https://render.janction.jp/mcp
+```
+
+Then `/mcp` to authenticate, and use the same two prompts.
+
+### ChatGPT and Claude
+
+**ChatGPT:** install [JANCTION Render from the plugin directory](https://chatgpt.com/plugins/plugin_asdk_app_6abd560972048191aa42f2cbb1980bd9) (Plugins → search "JANCTION Render" → Install plugin; on Business workspaces an admin may need to allow it).
+**Claude.ai (nothing to install):** Plugins (older menu: Customize → Connectors) → Add custom connector → `https://render.janction.jp/mcp` → Connect (a free key
+is created on the consent page). Then paste the same prompt. A file on your computer: drop it at https://render.janction.jp/upload
+to get a 12-hour link, then "Render this file: <link>".
+
+### A terminal, with no AI app
+
+```shell
+uvx janction-render try        # renders a sample scene and shows the free GPU time of your new key
+```
+
+Gemini CLI, Grok Build, Copilot CLI and other MCP clients: [the table below](#mcp). An agent that should follow the whole flow by
+itself (preview, fix, price, your OK, final, checked result): add the [JANCTION Render skill](https://github.com/JasmyLab-JANCTION/janction-render/tree/main/skills/janction-render).
 
 Also here, free: [10 Blender render skills](https://github.com/JasmyLab-JANCTION/janction-render/tree/main/plugins/render-skills)
 for any AI agent (MIT), usable with a local Blender or with JANCTION Render.
@@ -118,23 +187,7 @@ into the agent's skills directory (for example `~/.claude/skills/` or `~/.codex/
 <!-- /terms:honest_limits_en -->
 - **Not Render.com.** Same word, different product.
 
-## Quick start
-
-**Claude.ai (nothing to install).** Plugins (older menu: Customize → Connectors) → Add custom connector → `https://render.janction.jp/mcp` → Connect (a free key
-is created on the consent page). **ChatGPT:** install [JANCTION Render from the plugin directory](https://chatgpt.com/plugins/plugin_asdk_app_6abd560972048191aa42f2cbb1980bd9) (Plugins → search "JANCTION Render" → Install plugin; on Business workspaces an admin may need to allow it). Then paste:
-
-> Render a preview of https://render.janction.jp/samples/cube_scene.py
-
-A 4-frame preview comes back in a few seconds. A file on your computer: drop it at https://render.janction.jp/upload to get a
-12-hour link, then "Render this file: <link>".
-
-**Claude Code.**
-
-```
-claude mcp add --transport http janction-render https://render.janction.jp/mcp
-```
-
-Then `/mcp` to authenticate and ask: "Build a small street scene in Blender with a camera fly-through and render a preview with janction-render."
+## From your own agent or app
 
 **HTTP (any language).**
 
@@ -144,8 +197,6 @@ curl -s -X POST https://render.janction.jp/v1/files -H "X-API-Key: $KEY" -F "fil
 curl -s -X POST https://render.janction.jp/v1/jobs -H "X-API-Key: $KEY" -H "Content-Type: application/json" \
   -d '{"scene_id":"f_...","kind":"preview","frames":[1]}'                             # -> job_id; then GET /v1/jobs/{job_id}
 ```
-
-## From your own agent or app
 
 **Python** (`pip install janction-render`; the first call creates a free key and keeps it in `~/.janction-render.json`):
 

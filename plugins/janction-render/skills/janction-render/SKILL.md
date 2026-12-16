@@ -101,6 +101,10 @@ result.
 
 ## Rules
 
+- Report only what ran. Say a render is done only after `render_status(job_id)` or `render_download(job_id)` returned
+  `status: "done"` for that job in this conversation, and quote the `job_id` the tool returned, never one from memory or from
+  an earlier job. Any other state (queued, running, failed, canceled) is reported as that state, with what happens next. Do
+  not describe an image or a video you have not received, and do not call a preview a final.
 - Do not run `render_final` before a preview of the same scene unless the user explicitly asks to skip it.
 - For an existing `.blend`, report its actual frame range and any mismatch with the requested count before rendering. Work
   on a copy when a fix is needed; do not overwrite the source.
@@ -130,6 +134,8 @@ Errors carry `code`, `retryable` and `recommended_action`. Act on the action:
 | JOB_FAILED | Read `failure` (`code`, `recommended_action`, `fix_by`) and `log_tail`, fix, preview again. |
 
 More cases: [references/troubleshooting.md](references/troubleshooting.md). Prompts that work: [references/examples.md](references/examples.md).
+Ready scenes with their prompts and measured GPU time (architecture, interior, product, turntable, game assets, motion graphics):
+https://github.com/JasmyLab-JANCTION/janction-render/tree/main/recipes (pass a recipe's `scene.py` file page as `scene_url`).
 
 ## Writing a scene script
 

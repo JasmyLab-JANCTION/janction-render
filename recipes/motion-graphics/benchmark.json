@@ -1,0 +1,60 @@
+{
+  "recipe": "motion-graphics",
+  "title": "Liquid blobs loop",
+  "measured_on": "2026-12-17",
+  "measured_with": "JANCTION Render (https://render.janction.jp), the public service, janction-render 0.4.369, a prepaid key, no other job ahead in the queue",
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell",
+  "blender": "5.0 (the service's default)",
+  "engine": "CYCLES",
+  "output": {
+    "kind": "MP4 video",
+    "size": "1280x720",
+    "frames": 96,
+    "fps": 24,
+    "samples": 96,
+    "denoise": true
+  },
+  "final": {
+    "job_id": "j_d06afbcba96446a6",
+    "status": "done",
+    "delivery_check": "deliverable",
+    "gpu_seconds": 183.82,
+    "seconds_from_submit_to_done": 60.1,
+    "charged_jpy": 10
+  },
+  "test_of_10_frames": {
+    "job_id": "j_07964a3697184f27",
+    "status": "done",
+    "gpu_seconds": 18.17,
+    "seconds_from_submit_to_done": 19.2,
+    "charged_jpy": 2
+  },
+  "total": {
+    "gpu_seconds": 201.99,
+    "charged_jpy": 12
+  },
+  "previews_before_the_final": {
+    "rounds": 1,
+    "rounds_that_failed": 0,
+    "gpu_seconds_each": [
+      3.71
+    ],
+    "seconds_from_submit_to_done_each": [
+      6.2
+    ],
+    "note": "each round = the agent changed the script and looked at a new preview"
+  },
+  "price_note": "charged_jpy is what the service charged for this run. The rate on that day was 0.1 JPY per GPU-second; time on a GPU shared with other parts of the same job is divided between them, so a video can be charged less than gpu_seconds x rate. Current prices: https://render.janction.jp/pricing",
+  "assets": "none: every shape, material and light is made by scene.py (no textures, no models, no downloads)",
+  "licence": "MIT (scene.py, the prompt and the pictures)",
+  "written_by": "an AI agent (Claude, in Claude Code) with janction-render (its MCP tools and its CLI); the previews above are its real rounds",
+  "run_it": {
+    "janction_render_cli": "uvx janction-render render recipes/motion-graphics/scene.py --frames 1-96 --size 1280x720 --samples 96 --output mp4 --test --wait",
+    "local_blender": "blender -b -P recipes/motion-graphics/scene.py -P recipes/render_local.py -- --out out/motion-graphics.mp4 --size 1280x720 --samples 96",
+    "local_blender_checked_with": "Blender 5.2 on Windows (OptiX), at a reduced size"
+  },
+  "files": {
+    "preview.webp": "the MP4 as an animated WebP, resized from 1280x720 to 640x360",
+    "result.mp4": "the MP4 exactly as the service returned it (1280x720, 24 fps, 96 frames)"
+  }
+}

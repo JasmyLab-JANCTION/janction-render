@@ -1,0 +1,62 @@
+{
+  "recipe": "turntable",
+  "title": "Wristwatch 360-degree turntable",
+  "measured_on": "2026-12-17",
+  "measured_with": "JANCTION Render (https://render.janction.jp), the public service, janction-render 0.4.369, a prepaid key, no other job ahead in the queue",
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell",
+  "blender": "5.0 (the service's default)",
+  "engine": "CYCLES",
+  "output": {
+    "kind": "MP4 video",
+    "size": "1280x720",
+    "frames": 96,
+    "fps": 24,
+    "samples": 96,
+    "denoise": true
+  },
+  "final": {
+    "job_id": "j_ce6b5746d492473d",
+    "status": "done",
+    "delivery_check": "deliverable",
+    "gpu_seconds": 165.07,
+    "seconds_from_submit_to_done": 55.5,
+    "charged_jpy": 9
+  },
+  "test_of_10_frames": {
+    "job_id": "j_a40febee2d7b463d",
+    "status": "done",
+    "gpu_seconds": 17.41,
+    "seconds_from_submit_to_done": 18.5,
+    "charged_jpy": 1
+  },
+  "total": {
+    "gpu_seconds": 182.48,
+    "charged_jpy": 10
+  },
+  "previews_before_the_final": {
+    "rounds": 2,
+    "rounds_that_failed": 0,
+    "gpu_seconds_each": [
+      3.84,
+      3.7
+    ],
+    "seconds_from_submit_to_done_each": [
+      6.1,
+      4.5
+    ],
+    "note": "each round = the agent changed the script and looked at a new preview"
+  },
+  "price_note": "charged_jpy is what the service charged for this run. The rate on that day was 0.1 JPY per GPU-second; time on a GPU shared with other parts of the same job is divided between them, so a video can be charged less than gpu_seconds x rate. Current prices: https://render.janction.jp/pricing",
+  "assets": "none: every shape, material and light is made by scene.py (no textures, no models, no downloads)",
+  "licence": "MIT (scene.py, the prompt and the pictures)",
+  "written_by": "an AI agent (Claude, in Claude Code) with janction-render (its MCP tools and its CLI); the previews above are its real rounds",
+  "run_it": {
+    "janction_render_cli": "uvx janction-render render recipes/turntable/scene.py --frames 1-96 --size 1280x720 --samples 96 --output mp4 --test --wait",
+    "local_blender": "blender -b -P recipes/turntable/scene.py -P recipes/render_local.py -- --out out/turntable.mp4 --size 1280x720 --samples 96",
+    "local_blender_checked_with": "Blender 5.2 on Windows (OptiX), at a reduced size"
+  },
+  "files": {
+    "preview.webp": "the MP4 as an animated WebP, resized from 1280x720 to 640x360",
+    "result.mp4": "the MP4 exactly as the service returned it (1280x720, 24 fps, 96 frames)"
+  }
+}

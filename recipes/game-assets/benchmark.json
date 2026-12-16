@@ -1,0 +1,53 @@
+{
+  "recipe": "game-assets",
+  "title": "Isometric dungeon treasure room",
+  "measured_on": "2026-12-17",
+  "measured_with": "JANCTION Render (https://render.janction.jp), the public service, janction-render 0.4.369, a prepaid key, no other job ahead in the queue",
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell",
+  "blender": "5.0 (the service's default)",
+  "engine": "CYCLES",
+  "output": {
+    "kind": "PNG still",
+    "size": "1920x1080",
+    "frames": 1,
+    "samples": 256,
+    "denoise": true
+  },
+  "final": {
+    "job_id": "j_9084937e0f2c43e7",
+    "status": "done",
+    "delivery_check": "deliverable",
+    "gpu_seconds": 5.21,
+    "seconds_from_submit_to_done": 7.8,
+    "charged_jpy": 1
+  },
+  "total": {
+    "gpu_seconds": 5.21,
+    "charged_jpy": 1
+  },
+  "previews_before_the_final": {
+    "rounds": 2,
+    "rounds_that_failed": 0,
+    "gpu_seconds_each": [
+      2.62,
+      2.67
+    ],
+    "seconds_from_submit_to_done_each": [
+      4.9,
+      3.5
+    ],
+    "note": "each round = the agent changed the script and looked at a new preview"
+  },
+  "price_note": "charged_jpy is what the service charged for this run. The rate on that day was 0.1 JPY per GPU-second; time on a GPU shared with other parts of the same job is divided between them, so a video can be charged less than gpu_seconds x rate. Current prices: https://render.janction.jp/pricing",
+  "assets": "none: every shape, material and light is made by scene.py (no textures, no models, no downloads)",
+  "licence": "MIT (scene.py, the prompt and the pictures)",
+  "written_by": "an AI agent (Claude, in Claude Code) with janction-render (its MCP tools and its CLI); the previews above are its real rounds",
+  "run_it": {
+    "janction_render_cli": "uvx janction-render render recipes/game-assets/scene.py --frames 1 --size 1920x1080 --samples 256 --wait",
+    "local_blender": "blender -b -P recipes/game-assets/scene.py -P recipes/render_local.py -- --out out/game-assets.png --samples 256",
+    "local_blender_checked_with": "Blender 5.2 on Windows (OptiX), at a reduced size"
+  },
+  "files": {
+    "preview.webp": "the final, resized from 1920x1080 to 1600x900"
+  }
+}
