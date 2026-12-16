@@ -525,9 +525,29 @@ def _resolve_scene(c: Client, scene_path: str, scene_id: str, scene_script: str 
     return sid
 
 
+def _scene_input_note(scene_path: str, scene_id: str, scene_script: str, scene_url: str) -> str:
+    """12/16 シーンを 2 つ以上の入り方で渡されたら、どれを使い何を使わなかったかを返事の scene_note で言う（遠隔は #1487 で同じ）。
+    使う順は scene_id → scene_script → scene_url → scene_path（今までどおり）。黙って捨てると、AI は渡したファイルが描かれたと思う。"""
+    given = [(n, v) for n, v in (("scene_id", scene_id), ("scene_script", scene_script), ("scene_url", scene_url),
+                                 ("scene_path", scene_path)) if str(v or "").strip()]
+    if len(given) < 2:
+        return ""
+    used, unused = given[0][0], [n for n, _ in given[1:]]
+    text = (" and ".join(unused) + (" were" if len(unused) > 1 else " was") + f" not used: {used} was given, so it is the scene. ")
+    if used == "scene_id":
+        return text + "To render the new script or file, call again without scene_id"
+    if used == "scene_script":
+        return text + ("To use a file inside the script, pass it in assets and load it in the script with "
+                       "jr_assets.import_model(\"<file name>\"); to render the file alone, call again without scene_script")
+    return text + "To render the local file, call again with scene_path only"
+
+
 def _resolve_scene_local(c: Client, scene_path: str, scene_id: str, scene_script: str = "",
                          assets: Optional[list[str]] = None, scene_url: str = "") -> str:
     _LAST_UPLOAD.clear()
+    note = _scene_input_note(scene_path, scene_id, scene_script, scene_url)
+    if note:
+        _LAST_UPLOAD["scene_note"] = note
     if scene_id or scene_script.strip() or scene_url.strip():
         # 11/10 監査: シーンのファイルが無い入り方では、素材は種類を決めた拡張子だけ（文字のファイルは送らない）。何も送る前に見る
         check_local_files(assets or [], None)
@@ -599,6 +619,8 @@ def _read_scene_and_retry(c: Client, sid: str, call: Any) -> dict[str, Any]:
 
 
 def _attach_upload_notes(obj: dict[str, Any]) -> dict[str, Any]:
+    if _LAST_UPLOAD.get("scene_note"):
+        obj["scene_note"] = _LAST_UPLOAD["scene_note"]
     if _LAST_UPLOAD.get("missing_assets"):
         obj["missing_assets"] = _LAST_UPLOAD["missing_assets"]
         obj["missing_assets_note"] = ("these files referenced by the .blend were not found next to it and were not sent; "

@@ -387,6 +387,76 @@ def _lock_list(s: str) -> list[str]:
     return list(dict.fromkeys(items))
 
 
+# 12/16 1 月の束の MCP の引数（texts・team_preset・cameras_from・blend_package・reproduce）の CLI の入口（docs/148 の R4）。
+# 受付の旗（JR_TEXT_VARS・JR_TEAM_PRESETS・JR_CAMERA_VIEWS・JR_BLEND_PACKAGE・JR_REPRO_PACKAGE）が OFF の受付は読まない・断る。
+# 値は受付の schemas.FLAGGED_RENDER_FIELDS と同じ（tests/test_cli_train_args_1216.py で突き合わせる）
+TEXTS_MAX = 16
+
+
+def _texts_json(s: str) -> dict[str, str]:
+    try:
+        v = json.loads(s)
+    except ValueError:
+        v = None
+    if (not isinstance(v, dict) or not v or len(v) > TEXTS_MAX
+            or not all(isinstance(k, str) and isinstance(x, str) and len(x) <= 500 for k, x in v.items())):
+        raise argparse.ArgumentTypeError("texts must be JSON like '{\"Title\": \"Hello\"}' (text object name -> new text, "
+                                         f"up to {TEXTS_MAX}, each up to 500 characters)")
+    return v
+
+
+def _team_preset_name(s: str) -> str:
+    s = s.strip()
+    if not s or len(s) > 40:
+        raise argparse.ArgumentTypeError("team-preset is a preset name of your workspace (1-40 characters)")
+    return s
+
+
+def _job_id(s: str) -> str:
+    s = s.strip()
+    if not s.startswith("j_"):
+        raise argparse.ArgumentTypeError("give the job_id of an earlier render (j_...)")
+    return s
+
+
+TEXTS_HELP = ("text object name -> new text for this render only, e.g. '{\"Title\": \"Hello\"}' (up to 16); the result says "
+              "which glyphs the font lacks and which text runs out of its box")
+TEAM_PRESET_HELP = "a team preset of your workspace: fills the options you leave out and keeps the preset's fixed ones"
+
+
+def _train_args(s: argparse.ArgumentParser, final: bool) -> None:
+    s.add_argument("--texts", type=_texts_json, default=None, metavar="JSON", help=TEXTS_HELP)
+    s.add_argument("--team-preset", type=_team_preset_name, default=None, metavar="NAME", help=TEAM_PRESET_HELP)
+    s.add_argument("--cameras-from", type=_job_id, default=None, metavar="JOB_ID",
+                   help="an earlier render with cameras: set each camera as recorded there before rendering")
+    s.add_argument("--blend-package", action="store_true",
+                   help="also return the scene as it was rendered as scene_package.blend (opens in Blender, images packed in)")
+    if not final:
+        return
+    s.add_argument("--reproduce", type=_job_id, default=None, metavar="JOB_ID",
+                   help="render an earlier finished render again with the same scene, settings, Blender and noise seed, then "
+                        "compare every frame with it")
+    s.add_argument("--reproduce-tolerance-db", type=float, default=None, metavar="DB",
+                   help="with --reproduce: the lowest PSNR that still counts as the same picture (20-80, default 40)")
+
+
+def _train_options(args: argparse.Namespace) -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    for k in ("texts", "team_preset", "cameras_from", "reproduce"):
+        if getattr(args, k, None):
+            out[k] = getattr(args, k)
+    if getattr(args, "blend_package", False):
+        out["blend_package"] = True
+    tol = getattr(args, "reproduce_tolerance_db", None)
+    if tol is not None:
+        if not getattr(args, "reproduce", None):
+            raise SystemExit("--reproduce-tolerance-db goes with --reproduce")
+        if not 20 <= tol <= 80:
+            raise SystemExit("--reproduce-tolerance-db must be between 20 and 80")
+        out["reproduce_tolerance_db"] = tol
+    return out
+
+
 def _colors_json(s: str) -> dict[str, Any]:
     try:
         v = json.loads(s)
@@ -398,6 +468,54 @@ def _colors_json(s: str) -> dict[str, Any]:
     return v
 
 
+# 12/15 MCP の render_final・render_preview・render_estimate にあって CLI に無かった入口（本番では全員に開いている）。
+# 値は受付の schemas と同じ（tests/test_cli_mcp_args_1215.py で突き合わせる）
+PASS_CHOICES = ("depth", "mist", "normal", "diffuse", "glossy", "emission", "ao", "shadow_catcher", "crypto_object",
+                "crypto_material")
+COLOR_SPEC_KEYS = ("view_transform", "look", "display_device", "working_space", "file_colorspace", "ocio_config", "exposure",
+                   "gamma", "film_transparent", "encoding")
+VARIANT_KEYS = ("label", "environment", "environment_strength", "camera", "colors")
+
+
+def _passes_list(s: str) -> list[str]:
+    items = [x.strip().lower() for x in s.split(",") if x.strip()]
+    bad = [x for x in items if x not in PASS_CHOICES]
+    if not items or bad:
+        raise argparse.ArgumentTypeError("passes must be a comma list of: " + ", ".join(PASS_CHOICES))
+    return list(dict.fromkeys(items))
+
+
+def _color_spec_json(s: str) -> dict[str, Any]:
+    try:
+        v = json.loads(s)
+    except ValueError:
+        v = None
+    if not isinstance(v, dict) or not v or any(k not in COLOR_SPEC_KEYS for k in v):
+        raise argparse.ArgumentTypeError("color-spec must be JSON like '{\"view_transform\": \"AgX\", \"look\": \"None\"}' "
+                                         "with keys from: " + ", ".join(COLOR_SPEC_KEYS))
+    return v
+
+
+def _variations_json(s: str) -> list[dict[str, Any]]:
+    try:
+        v = json.loads(s)
+    except ValueError:
+        v = None
+    if (not isinstance(v, list) or not 2 <= len(v) <= 8 or not all(isinstance(x, dict) for x in v)
+            or any(k not in VARIANT_KEYS for x in v for k in x)):
+        raise argparse.ArgumentTypeError("variations must be a JSON list of 2-8 variants like "
+                                         "'[{\"environment\": \"studio\"}, {\"environment\": \"sunset\", \"label\": \"warm\"}]' "
+                                         "with keys from: " + ", ".join(VARIANT_KEYS))
+    return v
+
+
+AUTO_SAMPLES_HELP = ("Cycles: pick the samples automatically (--samples is then the maximum); a small test render of one "
+                     "frame runs first, billed like a preview")
+VARIATIONS_HELP = ("2-8 variants of one frame side by side, each on its own GPU, in one labelled sheet, e.g. "
+                   "'[{\"environment\": \"studio\"}, {\"environment\": \"sunset\"}]' (keys: " + ", ".join(VARIANT_KEYS) + "); "
+                   "the result lists each variant's render options")
+
+
 PRIORITY_HELP = ("render ahead of other paid finals on a GPU it does not share, at a higher price per GPU-second "
                  "(the estimate shows it); free credit is not used")
 
@@ -405,6 +523,7 @@ PRIORITY_HELP = ("render ahead of other paid finals on a GPU it does not share, 
 def _scene_args(s: argparse.ArgumentParser, final: bool) -> None:
     """11/25 受付の旗 JR_SCENE_SELECT・JR_SCENE_LOCK（試し描きと仕上げ）と、仕上げの JR_COLOR_SLOTS（colors）・JR_COMPARE_REGIONS
     （compare_to と compare_allow）・JR_FILE_OUTPUTS の入口（MCP にはあった）。付けたときだけ送る。"""
+    _train_args(s, final)
     s.add_argument("--scene-name", default=None, metavar="NAME",
                    help="a .blend with several scenes: render this scene ('inspect' lists them)")
     s.add_argument("--lock", type=_lock_list, default=None, metavar="ITEMS",
@@ -420,7 +539,25 @@ def _scene_args(s: argparse.ArgumentParser, final: bool) -> None:
                    help="your own OCIO config sent with --asset (with its LUT files in the same folders), e.g. "
                         "ocio/config.ocio: render with its view transforms and looks")
     if not final:
+        s.add_argument("--variations", type=_variations_json, default=None, metavar="JSON", help=VARIATIONS_HELP)
         return
+    s.add_argument("--auto-samples", action="store_true", help=AUTO_SAMPLES_HELP)
+    s.add_argument("--probe-frame", type=int, default=None, metavar="N",
+                   help="with --auto-samples: the frame to test (default: the middle frame)")
+    s.add_argument("--allow-missing", action="store_true",
+                   help="render even though files the scene uses were not sent (missing images render pink or black); "
+                        "without it such a render is refused before anything is queued or charged")
+    s.add_argument("--passes", type=_passes_list, default=None, metavar="LIST",
+                   help="Cycles: render passes for compositing, comma list of " + ", ".join(PASS_CHOICES) + ": each frame "
+                        "becomes one multilayer OpenEXR (frame_NNNN.exr) with the denoised beauty and these passes")
+    s.add_argument("--exr-depth", choices=("half", "float"), default=None,
+                   help="with --output exr or --passes: 16-bit half (default) or 32-bit float per channel")
+    s.add_argument("--exr-codec", choices=("ZIP", "PIZ", "DWAA"), default=None,
+                   help="with --output exr or --passes: ZIP (default, lossless), PIZ (lossless, good for grainy renders) or "
+                        "DWAA (lossy, small; not with --passes)")
+    s.add_argument("--color-spec", type=_color_spec_json, default=None, metavar="JSON",
+                   help="the colour settings the delivery must have, e.g. '{\"view_transform\": \"AgX\"}'; differences "
+                        "fail the delivery check")
     s.add_argument("--colors", type=_colors_json, default=None, metavar="JSON",
                    help="object name -> colour for this render only, e.g. '{\"Bottle\": \"#cc2233\"}'; "
                         "'{\"Bottle\": {\"Label\": \"#cc2233\"}}' changes only the material 'Label' of Bottle")
@@ -445,7 +582,7 @@ def _scene_args(s: argparse.ArgumentParser, final: bool) -> None:
 
 
 def _scene_options(args: argparse.Namespace) -> dict[str, Any]:
-    out: dict[str, Any] = {}
+    out: dict[str, Any] = _train_options(args)
     if getattr(args, "scene_name", None):
         out["scene_name"] = args.scene_name
     lock, base = getattr(args, "lock", None), getattr(args, "lock_base", None)
@@ -455,6 +592,21 @@ def _scene_options(args: argparse.Namespace) -> dict[str, Any]:
         out.update(lock=lock, lock_base=base)
     if getattr(args, "colors", None):
         out["colors"] = args.colors
+    if getattr(args, "variations", None):
+        out["variations"] = args.variations               # 12/15 試し描きの見比べ（MCP の variations と同じ）
+    if getattr(args, "probe_frame", None) is not None and not getattr(args, "auto_samples", False):
+        raise SystemExit("--probe-frame goes with --auto-samples (the frame the automatic samples are measured on)")
+    if getattr(args, "auto_samples", False):
+        out["auto_samples"] = True
+        if getattr(args, "probe_frame", None) is not None:
+            out["probe_frame"] = args.probe_frame
+    if getattr(args, "allow_missing", False):
+        out["allow_missing"] = True
+    if getattr(args, "passes", None):
+        out["passes"] = args.passes
+    for k in ("exr_depth", "exr_codec", "color_spec"):
+        if getattr(args, k, None):
+            out[k] = getattr(args, k)
     if getattr(args, "gltf_variant", None):
         out["gltf_variant"] = args.gltf_variant
     if getattr(args, "ocio_config", None):
@@ -539,6 +691,7 @@ def cmd_preview(c: Client, args: argparse.Namespace) -> int:
     print(_j({"job_id": j["job_id"], "scene_id": sid, "frames": frames, "files": [str(p) for p in paths],
               "warnings": j.get("warnings") or [], "gpu_seconds": j["gpu_seconds"], "device": j["device"],
               "expires_at": j["expires_at"], **({"changed_region": j["changed_region"]} if j.get("changed_region") else {}),
+              **({"variations": j["variations"]} if j.get("variations") else {}),     # 12/15 見比べの各枠の設定
               **({"auto_fix": afu} if afu else {})}))
     _say_changed_region(j.get("changed_region"))
     _say_auto_fix(afu)
@@ -806,7 +959,9 @@ def cmd_render(c: Client, args: argparse.Namespace) -> int:
     print(_j({"job_id": j["job_id"], "scene_id": sid, "files": [str(p) for p in paths],
               "warnings": j.get("warnings") or [], "gpu_seconds": j["gpu_seconds"], "device": j["device"],
               "expires_at": j["expires_at"], **({"delivery_report": dr} if dr else {}),
-              **({"deliver": dl} if dl else {})}))
+              **({"deliver": dl} if dl else {}),
+              # 12/15 --auto-samples・--passes・--color-spec の結果（受付が返したときだけ）
+              **{k: j[k] for k in ("auto_samples", "passes", "color_check") if j.get(k)}}))
     if dl and dl.get("tell_user"):
         print(dl["tell_user"], file=sys.stderr)
     _suggest_next(c, j["job_id"])
@@ -1171,8 +1326,22 @@ def cmd_estimate(c: Client, args: argparse.Namespace) -> int:
     else:
         fs, fe = _frames(args.frames or "1")
         body.update({"kind": "final", "frame_start": fs, "frame_end": fe})
+    if getattr(args, "probe_frame", None) is not None and not getattr(args, "auto_samples", False):
+        raise SystemExit("--probe-frame goes with --auto-samples (the frame the automatic samples are measured on)")
+    if getattr(args, "auto_samples", False):
+        if args.preview:
+            raise SystemExit("--auto-samples is for final renders (leave out --preview)")
+        body["auto_samples"] = True
+        if getattr(args, "probe_frame", None) is not None:
+            body["probe_frame"] = args.probe_frame
+    if getattr(args, "variations", None):
+        if not args.preview:
+            raise SystemExit("--variations is for previews (add --preview)")
+        body["variations"] = args.variations
     if getattr(args, "priority", False) and not args.preview:
         body["priority"] = True              # 11/29 優先レーンの値段で見積もる
+    if getattr(args, "team_preset", None):
+        body["team_preset"] = args.team_preset    # 12/16 チームの型（受付の旗 JR_TEAM_PRESETS）: 型が埋める欄と上限で見積もる
     if getattr(args, "complete_by", None) and not args.preview:
         body["complete_by"] = args.complete_by    # 12/11 受付の旗 JR_DELIVER_BY: 間に合うか（通常と速い方を比べる）。OFF の受付は読まない
     if scene:
@@ -1642,6 +1811,11 @@ def build_parser() -> argparse.ArgumentParser:
                         "not given here")
     s.add_argument("--max-yen", type=int, default=None, help="exit with code 5 when the job could cost more than this (JPY)")
     s.add_argument("--priority", action="store_true", help=PRIORITY_HELP)
+    s.add_argument("--auto-samples", action="store_true", help=AUTO_SAMPLES_HELP + "; the estimate shows its cost and the saving")
+    s.add_argument("--probe-frame", type=int, default=None, metavar="N",
+                   help="with --auto-samples: the frame to test (default: the middle frame)")
+    s.add_argument("--variations", type=_variations_json, default=None, metavar="JSON", help="with --preview: " + VARIATIONS_HELP)
+    s.add_argument("--team-preset", type=_team_preset_name, default=None, metavar="NAME", help=TEAM_PRESET_HELP)
     s.add_argument("--complete-by", default=None, metavar="TIME",
                    help="when you need it, e.g. 2026-12-11T11:00:00+09:00: compares the normal and the faster render against it")
     _asset_arg(s)   # 12/11: 受付の bad_asset は「同じコマンドに --asset を付けて」と言うのに、この 3 つには無かった
@@ -1881,6 +2055,9 @@ def main(argv: list[str] | None = None) -> int:
             # 11/30: 受付の文は asset_urls（MCP の引数）で直し方を言う。CLI では --asset に同じ物を書く
             print("instead: run the same command with " + " ".join(f"--asset {s}" for s in specs)
                   + " (the service fetches them; for your own files give their paths to --asset)", file=sys.stderr)
+        if exc.error == "missing_files" and getattr(args, "cmd", "") == "render":
+            # 12/15: 受付の文は allow_missing=true（MCP の引数）で言う。CLI では --allow-missing
+            print("to render anyway with those parts missing: run the same command with --allow-missing", file=sys.stderr)
         if exc.error == "splat_too_large":
             # 11/16 点の数が上限を超えたスキャン。ファイルの大きさの話ではないので /upload は勧めない（同じく断られる）
             if (exc.extra or {}).get("reduce_points"):

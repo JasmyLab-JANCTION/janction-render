@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.368 - 2026-12-16
+
+- The CLI gains the arguments the MCP tools already had: `preview --variations`, and on `render` `--auto-samples`, `--probe-frame`, `--allow-missing`, `--passes`, `--exr-depth`, `--exr-codec` and `--color-spec` (`estimate` takes `--auto-samples`, `--probe-frame` and `--variations`).
+- The stdio MCP server says which scene input it used when one call passes more than one (for example `scene_path` together with `scene_url`), as the hosted server already did.
+- In the ChatGPT app card, a button that sends a request stays disabled after it is pressed and says whether the request was sent, so a slow reply no longer leads to the same request being sent several times.
+
 ## 0.4.367 - 2026-12-16
 
 - Estimates after a preview of spread-out frames (for example 1, 7, 13 and 19) use the scene's frame range when it is known, and say so when it is not, instead of offering frames 1-19. After a full-turn preview, the estimate no longer scales the small sheet frames up to 1080p, which made it about five times too high.

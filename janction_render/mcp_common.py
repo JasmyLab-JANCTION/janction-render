@@ -1061,10 +1061,21 @@ def add_missing_files(out: dict[str, Any], error: str, extra: Any, can_override:
                       "render_final again with allow_missing=true" if can_override else ""))
 
 
+# 引数は増やさず、道具の説明にだけ足す 1 文: (旗, 道具, 文)。旗が全員に ON のときだけ（ops・OFF なら説明は main と同じ）
+# 12/16 docs/148 R1: 変更案（POST /v1/changes）は人の承認（approval_url のページ）を待ってから仕上げる。render_final の説明は
+# 1,700 字の上限に近いので、仕上げの前に読む render_estimate に足す
+OPT_IN_DOCS: tuple[tuple[str, str, str], ...] = (
+    ("JR_CHANGESETS", "render_estimate",
+     " To change a finished render, propose a change set and preview it (POST /v1/changes, then /preview), give the user its "
+     "approval_url, and apply it (/apply) only after they approve."),
+)
+
+
 def opt_in(tool: str) -> tuple[list[str], str]:
     """道具ごとの (道具の一覧に出さない引数, 道具の説明に足す文)。旗が OFF なら ([...], "")。"""
     hidden = [param for flag, t, param, _ in OPT_IN if t == tool and not flag_on(flag)]
-    return hidden, "".join(doc for flag, t, _, doc in OPT_IN if t == tool and doc and flag_on(flag))
+    return hidden, ("".join(doc for flag, t, _, doc in OPT_IN if t == tool and doc and flag_on(flag))
+                    + "".join(doc for flag, t, doc in OPT_IN_DOCS if t == tool and flag_on(flag)))
 
 
 def open_arguments() -> dict[str, list[str]]:
