@@ -934,6 +934,9 @@ OPT_IN: tuple[tuple[str, str, str, str], ...] = (
     # 12/7 連番の名前と置き場所（受付の旗 JR_FRAME_NAMES、janction_render/frame_names.py）。道具の説明には足さない（引数の説明だけ）
     ("JR_FRAME_NAMES", "render_final", "frame_names", ""),
     ("JR_FRAME_NAMES", "render_final", "frame_names_start", ""),
+    # 12/15 共有ページの期限（受付の旗 JR_SHARE_EXPIRY、server/shares.py）。REST の本文だけだったのを render_share の引数にも。
+    # 道具の説明には足さない（引数の説明だけ）
+    ("JR_SHARE_EXPIRY", "render_share", "expires_days", ""),
 )
 # 旗が ON の引数の説明（stdio の P と、説明の無いリモートの引数に付ける。新版の tooldocs.param_docs に長い文があればそちらが勝つ）
 OPT_IN_PARAM_DOCS: dict[str, str] = {
@@ -1026,10 +1029,13 @@ OPT_IN_PARAM_DOCS: dict[str, str] = {
                       "scene camera, same aspect ratio as that final."),
     "split": ("One still (frame_start = frame_end, PNG) split across GPUs that render at the same time: 2 (two strips), 4 (2x2) "
               "or 9 (3x3); the parts overlap and are joined into one frame_0001.png. GPU time is about the same as one frame, "
-              "the wait is shorter. 0 = not split."),
+              "the wait is shorter. 0 = not split. If fewer GPUs are free than split asks for, nothing is rendered or charged and "
+              "the reply gives split_that_fits."),
     "estimate_id": ("The estimate_id from render_estimate with the same settings: the render is refused, with nothing charged, "
                     "if the estimate is for another scene, has expired (1 hour) or the render would now hold more than the "
                     "price the estimate showed. Pass it after the user agreed to that price."),
+    "expires_days": ("1 to 90: the share page closes by itself after that many days, the same as render_unshare. Leave it "
+                     "out to keep the page until it is unshared."),
     "upload_url": ("A pre-signed HTTPS PUT URL of the user's own storage (S3, R2, GCS, Azure SAS ...): when the render is done the "
                    "service uploads the result there once (the video, the single image, or a zip of the frames), with that "
                    "file's Content-Type. The job's upload section says whether it went through. No password or key is stored."),
@@ -1161,7 +1167,7 @@ def final_opt_in() -> tuple[list[str], str]:
     return opt_in("render_final")
 
 
-OPT_IN_TOOLS = ("render_preview", "render_estimate", "render_final")
+OPT_IN_TOOLS = ("render_preview", "render_estimate", "render_final", "render_share")
 
 
 def opt_in_snapshot() -> dict[str, tuple[list[str], str]]:

@@ -124,5 +124,5 @@ for i, (v, lab) in enumerate(zip(VALUES, LABELS)):
     bev.segments = 3
     text(lab, f"Label_{lab}", ink, (x, -1.1, 0.02), size=0.42, extrude=0.01, rotation=(0, 0, 0))
     text(str(v), f"Value_{lab}", ink, (x, 0, h + 0.25), size=0.4, extrude=0.01, rotation=(math.pi / 2, 0, 0))
-text("Monthly renders (sample data)", "Title", ink, (0, 2.0, 0.02), size=0.7, extrude=0.01, rotation=(0, 0, 0))
-camera((2.0, -16.0, 8.0), (0.0, 0.0, 2.0), lens=55)
+text("Monthly renders (sample data)", "Title", ink, (0, 1.6, 6.4), size=0.7, extrude=0.01, rotation=(math.pi / 2, 0, 0))
+camera((1.5, -23.0, 10.0), (0.0, 0.0, 2.9), lens=45)   # 12/16: the bars are full size since #1479, so the camera steps back to keep Jan-Dec in frame

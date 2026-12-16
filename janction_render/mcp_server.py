@@ -1300,22 +1300,27 @@ def render_cancel(job_id: Annotated[str, Field(description=P["job_id"])]) -> str
         return _j(_fail(exc))
 
 
-@mcp.tool(annotations=_ann(WRITE, "Share a render"))
 def render_share(job_id: Annotated[str, Field(description=P["job_id"])],
                  title: Annotated[str, D("title", "")] = "",
                  note: Annotated[str, D("note", "")] = "",
                  include_script: Annotated[bool, D("include_script", False)] = False,
                  listed: Annotated[bool, D("listed", False)] = False,
-                 prompt: Annotated[str, D("prompt", "")] = "") -> str:
+                 prompt: Annotated[str, D("prompt", "")] = "",
+                 expires_days: Annotated[int, D("expires_days", 0)] = 0) -> str:
     """Publish a finished render as a public page the user can send to anyone (X, Discord, a client): the image or
     video, the render conditions, an optional title and note, and the bpy script if include_script=True. The page
     keeps a copy of the result after the job's 24-hour expiry, until render_unshare. listed=True asks for it to appear
     in the public gallery after the operator reviews it. prompt: what the user asked you, in their words (shown on the page as 'what the user asked the
     agent'). Ask the user before sharing; return the url to them."""
     try:
-        return _j(_client().share(job_id, title=title, note=note, include_script=include_script, listed=listed, prompt=prompt))
+        return _j(_client().share(job_id, title=title, note=note, include_script=include_script, listed=listed, prompt=prompt,
+                                  expires_days=expires_days))
     except ClientError as exc:
         return _j(_fail(exc))
+
+
+# 12/15 旗つきの引数 expires_days（JR_SHARE_EXPIRY、mcp_common.OPT_IN）: 旗が OFF なら道具の一覧に出さない
+mcp.tool(annotations=_ann(WRITE, "Share a render"))(mcp_common.hide_params(render_share, OPT_IN_NOW["render_share"][0]))
 
 
 @mcp.tool(annotations=_ann(CANCEL, "Unshare a render"))

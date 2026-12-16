@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.366 - 2026-12-16
+
+- When one call passes more than one scene input (for example `scene_script` together with `scene_url`), the reply says which input was used and how to combine a file with a script: pass the file in `asset_urls` and import it in the script.
+- `jr_assets.import_splat(name, stand=False)` with `subject_only` also removes the stand a scanned object sits on, so the scan can be placed on your own set. Without `stand=False` nothing changes.
+
 ## 0.4.365 - 2026-12-16
 
 - Constant-speed animation: in Blender 5.x, `preferences.edit.keyframe_new_interpolation_type = 'LINEAR'` does not reach `keyframe_insert()`, so keys stayed eased and loops slowed down at the seam. The tool descriptions, guides, the web-hero skill and the samples ex12, ex24 and ex32 now set the keys to LINEAR after inserting them. The service's own orbit camera (turntables, product shots) turns at a constant speed again, so the four product shots are at 0, 90, 180 and 270 degrees.

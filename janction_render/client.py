@@ -1865,6 +1865,10 @@ ASSET_SUFFIXES = frozenset({
     ".wav", ".mp3", ".ogg", ".flac", ".m4a", ".mp4", ".mov", ".webm", ".avi", ".mkv", ".m4v",
 })
 TEXT_ASSET_SUFFIXES = frozenset({".json", ".txt", ".csv", ".py"})
+# 12/15 OCIO の設定と LUT（受付の旗 JR_CUSTOM_OCIO の ocio_config。受けるかは受付が決める。server/ocio.py の EXTENSIONS と同じ）。
+# 手元の MCP・CLI が「送らない型」として断っていて、REST でしか使えなかった。文字の設定なので、文字のファイルと同じくシーンのフォルダからだけ
+OCIO_ASSET_SUFFIXES = frozenset({".ocio", ".cube", ".spi1d", ".spi3d", ".spimtx", ".csp", ".clf", ".ctf", ".3dl", ".cc", ".ccc",
+                                 ".cdl", ".icc"})
 # 11/30 素材の .zip（受付の旗 JR_ASSET_ZIP。受けるかは受付が決める）。中身を送る前に手元で見る（_zip_file_problem）
 ZIP_ASSET_SUFFIXES = frozenset({".zip"})
 _ZIP_JUNK = (".DS_Store", "Thumbs.db", "desktop.ini")
@@ -1931,7 +1935,7 @@ def local_file_problem(path: str | Path, scene_dir: Optional[str | Path] = None,
     if scene:
         return None
     ext = rp.suffix.lower()
-    if ext in TEXT_ASSET_SUFFIXES:
+    if ext in TEXT_ASSET_SUFFIXES or ext in OCIO_ASSET_SUFFIXES:
         if scene_dir is None:
             return (f"{ext} files are sent only from the scene file's own folder; pass the scene as scene_path with this file "
                     "next to it (or in a folder below it)")
@@ -1946,7 +1950,7 @@ def local_file_problem(path: str | Path, scene_dir: Optional[str | Path] = None,
         return _zip_file_problem(rp, scene_dir)
     if ext not in ASSET_SUFFIXES:
         return (f"{ext or 'a file without an extension'} is not an asset type that is sent (images, 3D files with their .bin "
-                "and .mtl, .blend, fonts, audio and video)")
+                "and .mtl, .blend, fonts, audio and video; OCIO configs and LUTs from the scene's folder)")
     return None
 
 
