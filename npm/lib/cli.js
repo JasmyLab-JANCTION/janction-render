@@ -4,7 +4,7 @@
  *   npx -y janction-render key                       create a free key and save it (prints only the prefix)
  *   npx -y janction-render try                       render the sample scene and print the image link
  *   npx -y janction-render preview <scene>           a fast preview of a .blend, a bpy script or a 3D file (path or https link)
- *   npx -y janction-render final <scene> --frames 1-24 [--preset product|turntable|animation] [--max-yen N]
+ *   npx -y janction-render final <scene> --frames 1-24 [--preset product|turntable|animation|room] [--room bedroom|living|office] [--max-yen N]
  *   npx -y janction-render status <job_id>
  *   npx -y janction-render download <job_id> [--out dir]
  *
@@ -26,7 +26,8 @@ const DEFAULT_SERVER = "https://render.janction.jp";
 const LOCAL_SERVER = "http://127.0.0.1:8340";
 const SAMPLE_SCENE = `${DEFAULT_SERVER}/samples/cube_scene.py`;
 const SCENE_SUFFIXES = [".blend", ".py", ".fbx", ".glb", ".gltf", ".obj", ".stl", ".ply", ".usd", ".usda", ".usdc", ".usdz", ".abc"];
-const PRESETS = ["product", "turntable", "animation"];
+const PRESETS = ["product", "turntable", "animation", "room"];
+const ROOMS = ["bedroom", "living", "office"]; // the server's room.STYLES (preset room, 12/16)
 const ONLY_CHOICES = ["all", "mp4", "frames", "sheet", "output", "video", "blend"];
 const FINAL_TOOL_DEFAULTS = { width: 1920, height: 1080, samples: 128, output: "auto" };
 const EDGE_UPLOAD_MB = 100;                  // Cloudflare in front of render.janction.jp passes 100 MB per request
@@ -1006,7 +1007,10 @@ function autoIdempotencyKey(body) {
 
 async function cmdFinal(c, opts) {
   const preset = String(opts.preset || "").trim().toLowerCase();
-  if (preset && !PRESETS.includes(preset)) throw new UsageError("--preset must be product, turntable or animation");
+  if (preset && !PRESETS.includes(preset)) throw new UsageError("--preset must be product, turntable, animation or room");
+  const room = String(opts.room || "").trim().toLowerCase();
+  if (room && preset !== "room") throw new UsageError("--room goes with --preset room (the model is placed in that room and drawn from three views)");
+  if (room && !ROOMS.includes(room)) throw new UsageError("--room must be bedroom, living or office");
   if (opts.engine && !["cycles", "eevee"].includes(opts.engine)) throw new UsageError("--engine must be cycles or eevee");
   const output = opts.output || "auto";
   let range = opts.frames ? frameRange(opts.frames) : null;
@@ -1029,6 +1033,7 @@ async function cmdFinal(c, opts) {
     samples: opts.samples == null ? 128 : opts.samples, fps: opts.fps == null ? 24 : opts.fps, output, camera: opts.camera,
     engine: opts.engine, transparent: opts.transparent ? true : null, max_yen: opts.maxYen, notify_url: opts.notifyUrl };
   params = withPreset(params, preset);
+  if (room) params.room = room;
   const idem = opts.idempotencyKey || autoIdempotencyKey({ scene_id: up.scene_id, ...params });
   params.idempotency_key = idem;
   let job = await c.submit(up.scene_id, params);
@@ -1102,8 +1107,8 @@ const COMMANDS = {
     options: { "scene-id": "string", frame: "int", frames: "string", camera: "string", size: "string", samples: "int",
       engine: "string", out: "string", timeout: "int", "max-yen": "int" },
     help: "a fast preview (up to 4 frames tiled in one image); <scene> is a local .blend / .py / 3D file or an https link" },
-  final: { fn: cmdFinal, usage: "final <scene> [--frames 1-24] [--preset product|turntable|animation] [--max-yen N] [--size 1920x1080] [--samples 128] [--fps 24] [--output auto|png|mp4|...] [--transparent] [--wait] [--out dir]",
-    options: { "scene-id": "string", frames: "string", preset: "string", size: "string", samples: "int", fps: "int",
+  final: { fn: cmdFinal, usage: "final <scene> [--frames 1-24] [--preset product|turntable|animation|room] [--room bedroom|living|office] [--max-yen N] [--size 1920x1080] [--samples 128] [--fps 24] [--output auto|png|mp4|...] [--transparent] [--wait] [--out dir]",
+    options: { "scene-id": "string", frames: "string", preset: "string", room: "string", size: "string", samples: "int", fps: "int",
       output: "string", camera: "string", engine: "string", transparent: "bool", "notify-url": "string", wait: "bool",
       out: "string", timeout: "int", "max-yen": "int", "idempotency-key": "string" },
     help: "final frames or a video; returns the job id at once (add --wait to wait and download). --frames is needed unless "

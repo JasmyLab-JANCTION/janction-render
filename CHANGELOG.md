@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.369 - 2026-12-16
+
+- `preset='room'` (a model placed in a furnished room) is available from the CLI (`janction-render final --preset room --room <style>`), the npm launcher and the Studio page, and llms.txt lists it.
+- Sending the same request again with the same Idempotency-Key now returns the earlier job after a scene has been rendered once, instead of a 409. Changing only `max_yen` under the same key still returns 409.
+
 ## 0.4.368 - 2026-12-16
 
 - The CLI gains the arguments the MCP tools already had: `preview --variations`, and on `render` `--auto-samples`, `--probe-frame`, `--allow-missing`, `--passes`, `--exr-depth`, `--exr-codec` and `--color-spec` (`estimate` takes `--auto-samples`, `--probe-frame` and `--variations`).

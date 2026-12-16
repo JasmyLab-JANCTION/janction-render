@@ -324,6 +324,22 @@ test("final needs --frames unless a preset is given", async () => {
   assert.ok(!("frame_end" in job));
 });
 
+test("final --preset room --room living sends the room; --room needs the room preset", async () => {
+  const home = tempHome();
+  const r = await run(["final", "https://example.com/sofa.glb", "--preset", "room", "--room", "living", "--json"],
+    { home, server: fake.state.url });
+  assert.equal(r.code, 0, r.stderr);
+  const job = fake.state.calls.find((c) => c.path === "/v1/jobs").json;
+  assert.equal(job.preset, "room");
+  assert.equal(job.room, "living");
+  assert.ok(!("frame_end" in job) && !("width" in job) && !("output" in job), "the room preset sets its own frames and size");
+  for (const bad of [["--room", "living"], ["--preset", "room", "--room", "kitchen"]]) {
+    const b = await run(["final", "https://example.com/sofa.glb", "--frames", "1", ...bad, "--json"], { home, server: fake.state.url });
+    assert.equal(b.code, 2, b.stderr);
+    assert.equal(JSON.parse(b.stdout).error, "usage");
+  }
+});
+
 test("final --wait downloads the video and frames; status and download work on the job id", async () => {
   const home = tempHome();
   const r = await run(["final", "https://example.com/a.blend", "--frames", "1-2", "--wait", "--out", "o", "--json"],

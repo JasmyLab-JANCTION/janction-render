@@ -346,7 +346,8 @@ def _splat_options(args: argparse.Namespace) -> dict[str, Any]:
     return out
 
 
-PRESET_CHOICES = ("product", "turntable", "animation", "scan")
+PRESET_CHOICES = ("product", "turntable", "animation", "scan", "room")
+ROOM_CHOICES = ("bedroom", "living", "office")   # 受付の server/room.STYLES と同じ（12/16 旗 JR_ROOM_PRESET）
 CAMERA_MOVE_CHOICES = ("arc", "push_in", "pull_back", "rise")
 
 
@@ -355,6 +356,11 @@ def _move_preset_options(args: argparse.Namespace) -> dict[str, Any]:
     out: dict[str, Any] = {}
     if getattr(args, "preset", None):
         out["preset"] = args.preset
+    if getattr(args, "room", None):
+        # 12/16 部屋に置いて 3 方向（受付の旗 JR_ROOM_PRESET）: 部屋の種類は preset room と一緒に送る
+        if out.get("preset") != "room":
+            raise SystemExit("--room goes with --preset room (the model is placed in that room and drawn from three views)")
+        out["room"] = args.room
     if getattr(args, "camera_move", None):
         out["camera_move"] = args.camera_move
         if getattr(args, "camera_angle", None) is not None:
@@ -367,7 +373,11 @@ def _move_preset_options(args: argparse.Namespace) -> dict[str, Any]:
 def _move_preset_args(s: argparse.ArgumentParser) -> None:
     s.add_argument("--preset", choices=PRESET_CHOICES, default=None,
                    help="purpose preset: product (4 studio shots), turntable (360 video), animation (the scene's frames), "
-                        "scan (a phone scan to a video: subject only, full-turn preview, an arc for the final)")
+                        "scan (a phone scan to a video: subject only, full-turn preview, an arc for the final), "
+                        "room (the model placed in a furnished room, three views on frames 1-3; choose the room with --room)")
+    s.add_argument("--room", choices=ROOM_CHOICES, default=None,
+                   help="with --preset room: the room the model is placed in (default bedroom); the service places its own "
+                        "camera, so leave out --camera-move and --camera")
     s.add_argument("--camera-move", choices=CAMERA_MOVE_CHOICES, default=None,
                    help="a camera move made by the service instead of a full turn: arc (80 degrees around the subject), "
                         "push_in, pull_back or rise (48 frames; with --frames the move ends on the last frame given, so --frames 1-24 is a "
@@ -1000,6 +1010,10 @@ def _command_for(args: dict[str, Any]) -> str:
     """render_final の引数 → そのまま打てる CLI の 1 行（preset は CLI の shots / turntable。どちらもファイルから描く）。"""
     sid = _arg(args.get("scene_id") or "SCENE_ID") or "SCENE_ID"
     pre = {"product": "shots", "turntable": "turntable"}.get(str(args.get("preset") or ""))
+    if str(args.get("preset") or "") == "room":         # 12/16 部屋に置いて 3 方向（PNG 3 枚、コマと大きさは受付が決める）
+        room = _arg(args["room"]) if args.get("room") else None
+        return (f"janction-render render --scene-id {sid} --preset room" + (f" --room {room}" if room else "")
+                + (f" --max-yen {_arg(args['max_yen'])}" if args.get("max_yen") not in (None, "") else "") + " --wait")
     if pre:
         env = _arg(args["environment"]) if args.get("environment") else None
         return f"janction-render {pre} YOUR_MODEL_FILE" + (f" --environment {env}" if env else "")
