@@ -38,7 +38,7 @@ For current pricing, free credits, and usage limits, always refer to https://ren
 ### Codex
 
 ```shell
-codex mcp add janction-render --url https://render.janction.jp/mcp
+codex mcp add janction-render --url "https://render.janction.jp/mcp?src=github"
 ```
 
 The sign-in page opens right away and makes a free key: there is no account form and nothing to install. Then ask Codex:
@@ -62,7 +62,7 @@ Free to start · No credit card required for the initial credit
 ### Claude Code
 
 ```shell
-claude mcp add --transport http janction-render https://render.janction.jp/mcp
+claude mcp add --transport http janction-render "https://render.janction.jp/mcp?src=github"
 ```
 
 Then `/mcp` to authenticate, and use the same two prompts.
@@ -70,7 +70,7 @@ Then `/mcp` to authenticate, and use the same two prompts.
 ### ChatGPT and Claude
 
 **ChatGPT:** install [JANCTION Render from the plugin directory](https://chatgpt.com/plugins/plugin_asdk_app_6abd560972048191aa42f2cbb1980bd9) (Plugins → search "JANCTION Render" → Install plugin; on Business workspaces an admin may need to allow it).
-**Claude.ai (nothing to install):** Plugins (older menu: Customize → Connectors) → Add custom connector → `https://render.janction.jp/mcp` → Connect (a free key
+**Claude.ai (nothing to install):** Plugins (older menu: Customize → Connectors) → Add custom connector → `https://render.janction.jp/mcp?src=github` → Connect (a free key
 is created on the consent page). Then paste the same prompt. A file on your computer: drop it at https://render.janction.jp/upload
 to get a 12-hour link, then "Render this file: <link>".
 
