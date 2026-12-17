@@ -12,6 +12,8 @@ Create and render 3D scenes with Codex, ChatGPT, Claude and other AI agents. No 
 [![Free skills](https://img.shields.io/badge/skills-14%20free%20(MIT)-orange.svg)](https://github.com/JasmyLab-JANCTION/janction-render/tree/main/plugins/render-skills)
 [![JasmyLab-JANCTION/janction-render MCP server](https://glama.ai/mcp/servers/JasmyLab-JANCTION/janction-render/badges/score.svg)](https://glama.ai/mcp/servers/JasmyLab-JANCTION/janction-render)
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-jasmylab-janction-janction-render-04739d81/badge.svg)](https://www.tensorblock.co/mcp/servers/github-jasmylab-janction-janction-render-04739d81)
+
 <table>
 <tr>
 <td width="33%" valign="top"><a href="https://github.com/JasmyLab-JANCTION/janction-render/tree/main/recipes/architecture"><img src="https://raw.githubusercontent.com/JasmyLab-JANCTION/janction-render/main/recipes/architecture/preview.webp" alt="Modern house at blue hour, rendered on JANCTION Render"></a><br><b>Modern house at blue hour</b><br>1920x1080 still · 7.46 GPU-seconds</td>

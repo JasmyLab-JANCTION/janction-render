@@ -1,5 +1,7 @@
 # janction-render (npm)
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-jasmylab-janction-janction-render-04739d81/badge.svg)](https://www.tensorblock.co/mcp/servers/github-jasmylab-janction-janction-render-04739d81)
+
 Blender scenes and 3D models (GLB, FBX, USD, OBJ, STL) rendered on cloud GPUs from Claude Desktop and other stdio-only MCP clients: product shots, 360-degree turntables, animations and stills. No local GPU or Blender; free to start. One command connects the client to **JANCTION Render**: a preview in seconds with a critic verdict and fix code, then the final frames or an MP4. The same service as the Python package `janction-render` on PyPI and the remote MCP endpoint `https://render.janction.jp/mcp`.
 
 ```
