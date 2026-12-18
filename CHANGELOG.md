@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.371 - 2026-12-18
+
+- The MCP tools now list `output='web_glb'` on render_final and `only='glb'` on render_download in their parameter descriptions, so an agent finds the web GLB with baked light from the tool list.
+
 ## 0.4.370 - 2026-12-18
 
 - A web GLB with the lighting baked in is available from MCP (`render_final(output='web_glb')` on a .glb or .gltf, downloaded with `render_download(only='glb')`), the CLI (`janction-render render model.glb --output web_glb`) and the Studio page (a button appears when you drop in a .glb). Cycles light and shadow are baked into one image on an unlit material, so three.js or model-viewer shows the rendered look with no lights.

@@ -474,7 +474,7 @@ def param_docs(flavor: str, wait_cap_s: int = 50) -> dict[str, str]:
         "frame_start": "First frame to render (inclusive).",
         "frame_end": "Last frame to render (inclusive); equal to frame_start for a single image. With orbit=True and no frame_end, one full turn is rendered.",
         "fps": "Frames per second of the video output (default 24).",
-        "output": "'auto' (mp4 for a frame range, png for one frame) | 'png' | 'exr' (16-bit linear frames for compositing) | 'mp4' (H.264) | 'webm' (VP9) | 'prores' (Apple ProRes 422 HQ .mov, for editing) | 'gif' | 'webp' (animated, at most 960 px wide; good for chat and web) | 'blend' (render_final only: the scene built by the script or import, saved as one scene.blend with its images packed; not rendered, no GPU, free; opens in Blender 5.0 or later).",
+        "output": "'auto' (mp4 for a frame range, png for one frame) | 'png' | 'exr' (16-bit linear frames for compositing) | 'mp4' (H.264) | 'webm' (VP9) | 'prores' (Apple ProRes 422 HQ .mov, for editing) | 'gif' | 'webp' (animated, at most 960 px wide; good for chat and web) | 'blend' (render_final only: the scene built by the script or import, saved as one scene.blend with its images packed; not rendered, no GPU, free; opens in Blender 5.0 or later) | 'web_glb' (render_final only, for a .glb/.gltf: a GLB for websites with Cycles light and shadow baked into one image on an unlit material, meshes joined into one, so three.js or model-viewer shows the rendered look with no lights; get it with render_download(only='glb')).",
         "notify_url": "Optional https URL that receives one JSON POST when the final render finishes (job.done / job.failed, with download links), so nobody has to poll.",
         "compare_to": "job_id of an earlier final render of this key to compare with: when this render finishes, compare.mp4 shows before / after side by side (frames matched by number), with compare.gif and compare.json (most changed frames).",
         "passes": "Render passes for compositing (Cycles, final only): 'depth', 'mist', 'normal', 'diffuse', 'glossy', 'emission', 'ao', 'shadow_catcher', 'crypto_object', 'crypto_material'. Each frame becomes one multilayer OpenEXR (beauty denoised as usual plus those passes); output must be 'exr' or 'auto'.",
@@ -483,7 +483,7 @@ def param_docs(flavor: str, wait_cap_s: int = 50) -> dict[str, str]:
         "job_id": "The job_id returned by render_preview or render_final (j_...; a long final split into parts is b_...). Only this key's jobs; in render_status, leave it empty to list them.",
         "wait_seconds": (f"Wait for the job to finish before returning the links (0 = do not wait). The service waits at most {wait_cap_s} s per call; call again while the job is still running."
                          if remote else "Wait up to this many seconds for the job to finish before downloading (0 = do not wait)."),
-        "only": "'all' (every frame plus output.mp4 / sheet.png) | 'mp4' | 'frames' | 'sheet' | 'output' (the MP4 or the sheet only).",
+        "only": "'all' (every frame plus output.mp4 / sheet.png) | 'mp4' | 'frames' | 'sheet' | 'output' (the MP4 or the sheet only) | 'glb' (the web GLB from output='web_glb').",
         "query": "Words to search Poly Haven for (name, tags, category), e.g. 'wooden chair' or 'forest hdri'.",
         "kind_assets": "'models' (default) | 'textures' | 'hdris'.",
         "title": "Title shown on the public share page (optional).",
