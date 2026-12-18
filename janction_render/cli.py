@@ -3,6 +3,7 @@
     janction-render preview scene.py                      # 試し描き 1 コマ → PNG
     janction-render render scene.blend --frames 1-240     # 仕上げ → MP4（1 コマなら PNG）
     janction-render render scene.blend --frames 1-240 --test   # 同じ設定で 10 コマ試し、測った秒・検品・全体の値段を見てから全体
+    janction-render render model.glb --output web_glb      # 光と影を焼き込んだ Web 用の GLB（three.js・model-viewer で照明なし）
     janction-render status JOB
     janction-render download JOB --out DIR [--wait 600]
     janction-render download JOB --out DIR --follow      # 描いている間、描けたコマから順に落とし続ける
@@ -898,8 +899,8 @@ def _test_then_full(c: Client, sid: str, args: argparse.Namespace, params: dict[
 
 
 def cmd_render(c: Client, args: argparse.Namespace) -> int:
-    if _test_mode(args) and (args.output or "") == "blend":
-        print("--test is for rendered frames; --output blend renders nothing", file=sys.stderr)
+    if _test_mode(args) and (args.output or "") in ("blend", "web_glb"):
+        print(f"--test is for rendered frames; --output {args.output} renders nothing", file=sys.stderr)
         return 2
     sid = _scene(c, args)
     scene = bool(getattr(args, "scene_settings", False))
@@ -910,8 +911,9 @@ def cmd_render(c: Client, args: argparse.Namespace) -> int:
     if args.frames is None and not scene and not mp:
         # --output blend は描かない（シーンを .blend で返すだけ）のでコマは要らない（10/15）
         # 11/16 カメラの動き・プリセットはコマを受付が決める（回るカメラのコマ数）なので、ここに来ない
-        if (args.output or "") != "blend":
-            print("--frames is required (e.g. 1-240 or 12); only --output blend works without it", file=sys.stderr)
+        # 12/18 --output web_glb（GLB に光を焼き込んだ Web 用の GLB）もコマが要らない
+        if (args.output or "") not in ("blend", "web_glb"):
+            print("--frames is required (e.g. 1-240 or 12); only --output blend or web_glb works without it", file=sys.stderr)
             return 2
         args.frames = (1, 1)
     fs, fe = args.frames if args.frames is not None else (None, None)    # --scene-settings: 無ければシーンのコマ範囲
@@ -1769,8 +1771,9 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--scene-settings", action="store_true",
                    help=".blend: use the scene's own resolution, samples, fps, engine and frame range for every option not "
                         "given here (the server lists anything it still changes)")
-    s.add_argument("--output", choices=["auto", "png", "exr", "mp4", "webm", "prores", "gif", "webp", "blend"], default="auto",
-                   help="png/exr = frames, mp4/webm/prores/gif/webp = video (auto: mp4 for a range, png for one frame)")
+    s.add_argument("--output", choices=["auto", "png", "exr", "mp4", "webm", "prores", "gif", "webp", "blend", "web_glb"], default="auto",
+                   help="png/exr = frames, mp4/webm/prores/gif/webp = video (auto: mp4 for a range, png for one frame); "
+                        "blend = the scene as one .blend; web_glb = a .glb model back as a web GLB with the light baked in")
     s.add_argument("--transparent", action="store_true", help="transparent background (png/exr/webm/gif/webp)")
     s.add_argument("--notify-url", default=None, help="https URL that receives one JSON POST when the job finishes "
                    "(a Discord or Slack webhook gets a chat message with the result)")

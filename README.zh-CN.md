@@ -2,8 +2,6 @@
 
 [English](README.md) · 中文说明页面：https://render.janction.jp/zh
 
-[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-jasmylab-janction-janction-render-04739d81/badge.svg)](https://www.tensorblock.co/mcp/servers/github-jasmylab-janction-janction-render-04739d81)
-
 JANCTION Render 是面向 AI 智能体的 Blender 云端 GPU 渲染服务，也是一个 MCP 服务器。把 `.blend`、bpy 脚本或 3D 文件（glTF/GLB、FBX、USD、OBJ、STL）交给它，几秒内得到带点评的预览（太暗、过曝、没有灯光、物体出画等，并附修复用的 bpy 代码），确认后在 JANCTION 的 NVIDIA GPU 上渲染静帧或 MP4。本机不需要 Blender 和显卡，也不需要注册。运营方：JasmyLab Inc.（日本东京）。
 
 价格、免费额度和限制以 https://render.janction.jp/zh/pricing 和 https://render.janction.jp/facts.json 为准。新密钥带免费 GPU 时间，无需绑卡；之后按 GPU 秒计费。

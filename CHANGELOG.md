@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.370 - 2026-12-18
+
+- A web GLB with the lighting baked in is available from MCP (`render_final(output='web_glb')` on a .glb or .gltf, downloaded with `render_download(only='glb')`), the CLI (`janction-render render model.glb --output web_glb`) and the Studio page (a button appears when you drop in a .glb). Cycles light and shadow are baked into one image on an unlit material, so three.js or model-viewer shows the rendered look with no lights.
+
 ## 0.4.369 - 2026-12-16
 
 - `preset='room'` (a model placed in a furnished room) is available from the CLI (`janction-render final --preset room --room <style>`), the npm launcher and the Studio page, and llms.txt lists it.

@@ -659,13 +659,13 @@ _CAMERAS_DOC = (" cameras=['Front','Top','Iso']: render the same frame from seve
 _OUTPUT_DOC = {
     "remote": (" output: 'auto' (mp4 for a frame range, png for one frame) | 'png' | 'exr' (16-bit linear OpenEXR frames for "
                "compositing) | 'mp4' (H.264) | 'webm' (VP9) | 'prores' (Apple ProRes 422 HQ in a .mov, for editing) | 'gif' | 'webp' "
-               "(animated, at most 960 px wide; good for chat and web) | 'blend' (render_final only: the scene built by the script or import, saved as one .blend with its images packed; not rendered, no GPU, free; opens in Blender 5.0 or later). transparent=True renders on a transparent background "
+               "(animated, at most 960 px wide; good for chat and web) | 'blend' (render_final only: the scene built by the script or import, saved as one .blend with its images packed; not rendered, no GPU, free; opens in Blender 5.0 or later) | 'web_glb' (render_final only, for a .glb or .gltf model: a GLB for websites with Cycles light and shadow baked into one image on an unlit material, so three.js or model-viewer shows the rendered look with no lights; meshes and materials are joined into one; not rendered as frames; download it with render_download(only='glb')). transparent=True renders on a transparent background "
                "(alpha; for product shots and overlays): png / exr frames, webm, gif and webp keep it, mp4 and prores cannot. "
                "notify_url (render_final): an https URL that receives one JSON POST when the job finishes "
                "(event job.done / job.failed, artifacts with download links), so nobody has to poll."),
     "stdio": (" output: 'auto' (mp4 for a frame range, png for one frame) | 'png' | 'exr' (16-bit linear OpenEXR frames) | "
               "'mp4' (H.264) | 'webm' (VP9) | 'prores' (ProRes 422 HQ .mov) | 'gif' | 'webp' (animated, at most 960 px wide; "
-              "good for chat and web) | 'blend' (render_final only: the scene built by the script or import, saved as one .blend with its images packed; not rendered, no GPU, free; opens in Blender 5.0 or later). transparent=True renders on a transparent background (alpha): png / exr frames, webm, gif "
+              "good for chat and web) | 'blend' (render_final only: the scene built by the script or import, saved as one .blend with its images packed; not rendered, no GPU, free; opens in Blender 5.0 or later) | 'web_glb' (render_final only, for a .glb or .gltf model: a GLB for websites with Cycles light and shadow baked into one image on an unlit material, so three.js or model-viewer shows the rendered look with no lights; meshes and materials are joined into one; not rendered as frames; download it with render_download(only='glb')). transparent=True renders on a transparent background (alpha): png / exr frames, webm, gif "
               "and webp keep it, mp4 and prores cannot. notify_url: an https URL that receives one JSON POST when the job "
               "finishes (event job.done / job.failed, artifacts with download links)."),
 }
@@ -1219,7 +1219,8 @@ OPEN_FEATURES = (("JR_NOTIFY_CHAT", "notify_chat"), ("JR_FARM_BAKE", "bake_simul
                  ("JR_RENDER_MEMORY", "render_memory"), ("JR_PRINT_STILLS", "print_stills"),
                  ("JR_PROJECT_TAG", "project_tag"),      # 11/13 v2 REN-05 案件の印（アドオンが .blend の案件の番号を送る）
                  # 11/16 作業台の作品の一覧に「いちばん早い作品は あと N 時間で消えます。月額なら 30 日…」の 1 行（月額でない鍵にだけ）
-                 ("JR_KEEP_LINE", "keep_line"))
+                 ("JR_KEEP_LINE", "keep_line"),
+                 ("JR_WEB_GLB_BAKE", "web_glb"))        # 12/18 作業台の「Web 用の GLB」（.glb を置いたときだけ）
 
 
 def open_features() -> list[str]:

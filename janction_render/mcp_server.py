@@ -194,7 +194,7 @@ P: dict[str, str] = {
                      "is still running the reply says so and you call again. You do not have to keep waiting: when a final "
                      "finishes, this server saves its video to the user's Downloads and shows a desktop notification by itself."),
     "only": ("'auto' (default: just the video for a finished video final, every file otherwise) | 'all' (every frame plus "
-             "output.mp4 / sheet.png) | 'mp4' | 'frames' | 'sheet' | 'blend' (scene.blend) | 'output' (the MP4, the sheet or scene.blend only)."),
+             "output.mp4 / sheet.png) | 'mp4' | 'frames' | 'sheet' | 'blend' (scene.blend) | 'glb' (optimized.glb from output='web_glb') | 'output' (the MP4, the sheet, scene.blend or optimized.glb only)."),
     "query": "Words to search Poly Haven for (name, tags, category), e.g. 'wooden chair' or 'forest hdri'.",
     "kind_assets": "'models' (default) | 'textures' | 'hdris'.",
     "title": "Title shown on the public share page (optional).",
@@ -1270,7 +1270,7 @@ def render_download(job_id: Annotated[str, Field(description=P["job_id"])],
     the reply's tell_user / tell_user_ja gives the measured time, the charge and that file: pass it to the user as is.
     only: 'auto' (default: just the video of a finished video final, every file otherwise), 'all' (every PNG frame
     plus output.mp4 / sheet.png), 'mp4' (just the video), 'frames'
-    (just the PNG frames), 'sheet' (just the preview sheet), 'blend' (scene.blend from output='blend'), 'output' (the MP4, the sheet or scene.blend only).
+    (just the PNG frames), 'sheet' (just the preview sheet), 'blend' (scene.blend from output='blend'), 'glb' (optimized.glb from output='web_glb'), 'output' (the MP4, the sheet, scene.blend or optimized.glb only).
     wait_seconds > 0 first waits for the job to finish, at most 50 s per call; call again while it is still running.
     Returns the local file paths (long lists are summarised)."""
     c = _client()
@@ -1300,7 +1300,7 @@ def render_download(job_id: Annotated[str, Field(description=P["job_id"])],
         return _j(_fail(exc))
     b = _brief(j)
     names = [str(p) for p in paths]
-    b["output_file"] = next((n for n in names if n.endswith("output.mp4") or n.endswith("sheet.png")), None)
+    b["output_file"] = next((n for n in names if n.endswith(("output.mp4", "sheet.png", "optimized.glb"))), None)
     b["files"] = trim(names, 6)
     b["folder"] = str(out)
     skipped = len(j["artifacts"]) - len(paths)
@@ -1318,6 +1318,7 @@ def render_download(job_id: Annotated[str, Field(description=P["job_id"])],
                     # 見張りがもう届けた動画は写し直さない（同じ動画が (2) で増えない）
                     delivered = prev if (prev is not None and prev.exists()) else _deliver(c, j, paths)
             opened = delivered or next((p for p in paths if p.name == (_video_output(j) or "")), None) \
+                or next((p for p in paths if p.name == "optimized.glb"), None) \
                 or next((p for p in paths if p.suffix.lower() in (".png", ".exr", ".blend")), None)
             if delivered is not None:
                 b["delivered"] = str(delivered)
