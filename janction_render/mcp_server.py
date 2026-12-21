@@ -1385,7 +1385,7 @@ def render_comments(job_id: Annotated[str, Field(description=P["job_id"])],
         out: dict[str, Any] = {}
         if text.strip():
             f = int(frame or 0) or int(c.job(job_id).get("frame_start") or 1)
-            place = (x, y) if 0 <= x <= 1 and 0 <= y <= 1 else (None, None)
+            place = (None if x == -1 else x, None if y == -1 else y)   # -1 は場所なし。範囲の外は受付が断る（12/21 評価）
             out["added"] = c.add_comment(job_id, text, f, *place).get("comment")
         if review_link:
             out["review_link"] = {k: v for k, v in c.review_link(job_id, expires_hours).items() if k != "ok"}

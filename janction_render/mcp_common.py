@@ -1460,8 +1460,20 @@ def comments_reply(out: dict[str, Any]) -> dict[str, Any]:
                             "see the render and comment, without an account.")
         out["tell_user_ja"] = (f"レビューのリンク（{link.get('expires_at')} まで）: {link.get('review_url')} 。開いた人は、"
                                "アカウントなしで絵を見てコメントできます。")
-    out["next"] = ("show the user the review_url as a link; they send it to whoever should review. " if link else "") + (
-        f"{len(revs)} reviewer comment(s) on this version. " if revs else "") + (
-        "To act on comments: edit the scene and call render_final with compare_to='" + str(jid) + "' and the same size; ask the "
-        "user first (it is charged). The review link then shows the new version, with the earlier one and its comments")
+    head = ("show the user the review_url as a link; they send it to whoever should review. " if link else "") + (
+        f"{len(revs)} reviewer comment(s) on this version. " if revs else "")
+    if out.get("other_versions"):
+        head += ("this version was rendered again more than once (" + ", ".join(out["other_versions"]) + "); the review link "
+                 "shows the newest, and comments on the others are listed with other_branch=true. ")
+    if out.get("status") not in (None, "done"):
+        out["next"] = head + "this render is not finished yet; comments and review links work once it is done (check render_status)"
+    elif out.get("kind") == "preview":
+        # 12/21 評価: プレビューは compare_to の基準にできない（400）。仕上げてから、その仕上げを基準に作り直す
+        out["next"] = head + ("this is a preview: a new version cannot follow it. To act on comments: edit the scene and call "
+                              "render_final (ask the user first, it is charged); then make the review link on that final render, "
+                              "and later versions with compare_to=<that final job id> appear on the same link")
+    else:
+        out["next"] = head + ("To act on comments: edit the scene and call render_final with compare_to='" + str(jid) + "' and the "
+                              "same size; ask the user first (it is charged). The review link then shows the new version, with "
+                              "the earlier one and its comments")
     return out

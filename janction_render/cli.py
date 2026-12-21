@@ -1240,11 +1240,17 @@ def cmd_disconnect(c: Client, args: argparse.Namespace) -> int:
 def cmd_comments(c: Client, args: argparse.Namespace) -> int:
     """12/21 コマのコメントとレビューのリンク（受付の旗 JR_FRAME_REVIEW）。標準出力は JSON（--link だけならリンクの URL も標準エラーに）。"""
     out: dict[str, Any] = {}
+    if args.add is not None and not args.add.strip():
+        print("error: --add needs the text of the note", file=sys.stderr)   # 12/21 評価: 空は黙って一覧だけ返していた
+        return 2
+    if (args.x is None) != (args.y is None):
+        print("error: give both --x and --y (a place on the picture from 0 to 1), or neither", file=sys.stderr)
+        return 2
     if args.add:
         f = int(args.frame or 0) or int(c.job(args.job).get("frame_start") or 1)
         out["added"] = c.add_comment(args.job, args.add, f, args.x, args.y).get("comment")
     if args.link:
-        out["review_link"] = {k: v for k, v in c.review_link(args.job, int(args.hours)).items() if k != "ok"}
+        out["review_link"] = {k: v for k, v in c.review_link(args.job, int(args.hours), not args.fixed).items() if k != "ok"}
         print(f"review link (anyone with it can see the render and comment, until {out['review_link']['expires_at']}): "
               f"{out['review_link']['review_url']}", file=sys.stderr)
     out.update({k: v for k, v in c.comments(args.job).items() if k != "ok"})
@@ -1938,6 +1944,8 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--y", type=float, default=None, help="where on the picture, 0 (top) to 1 (bottom)")
     s.add_argument("--link", action="store_true", help="also make a review link anyone can open in a browser to comment")
     s.add_argument("--hours", type=int, default=72, help="hours the review link works (1 to 168, default 72)")
+    s.add_argument("--fixed", action="store_true", help="the link keeps showing this version (default: it shows newer "
+                   "versions rendered with compare_to)")
     s.set_defaults(fn=cmd_comments)
     s = sub.add_parser("share", help="publish a finished job as a public page (/r/<id>)")
     s.add_argument("job")

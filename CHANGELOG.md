@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.373 - 2026-12-21
+
+- `janction-render comments --link --fixed` makes a review link that keeps showing this version (by default the link shows newer versions rendered with compare_to).
+- `janction-render comments` refuses an empty `--add` and `--x` without `--y` (or the other way) instead of skipping them silently; the local MCP tool `render_comments` sends a place outside the picture to the service, which refuses it.
+
 ## 0.4.372 - 2026-12-21
 
 - New CLI command `janction-render comments <job_id>`: read the comments on a finished render, pin a note to a frame (`--add`, `--frame`, `--x`, `--y`) and make a review link anyone can open in a browser (`--link`, `--hours`).

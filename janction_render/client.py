@@ -1461,7 +1461,7 @@ class Client:
 
     def add_comment(self, job_id: str, text: str, frame: int, x: Optional[float] = None, y: Optional[float] = None) -> dict[str, Any]:
         body: dict[str, Any] = {"frame": int(frame), "text": text}
-        if x is not None and y is not None:
+        if x is not None or y is not None:      # 片方だけ・範囲の外は受付が 400 で断る（12/21 評価: 黙って捨てない）
             body.update({"x": x, "y": y})
         r = self.s.post(f"{self.server}/v1/jobs/{job_id}/comments", headers=self._headers(), json=body, timeout=30)
         self._raise(r)
