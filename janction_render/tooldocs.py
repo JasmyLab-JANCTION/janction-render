@@ -24,7 +24,7 @@ SITE = "https://render.janction.jp"
 
 TOOL_ORDER = ("render_preview", "render_final", "render_review", "render_download", "render_status", "render_resume_options",
               "scene_info", "render_estimate",
-              "render_info", "asset_search", "render_share", "render_unshare", "render_cancel", "billing")
+              "render_info", "asset_search", "render_share", "render_unshare", "render_comments", "render_cancel", "billing")
 
 # 上限（billing の既定値と同じ。tests/test_tooldocs.py が突き合わせる。stdio は手元で動くので受付の設定を読めない）
 # 10/28: 数字の出所は pricing.yaml（→ terms_defaults.py、tools/terms_sync.py が作る）。手書きの数字を持たない
@@ -365,6 +365,21 @@ def descriptions(flavor: str, wait_cap_s: int = 50) -> dict[str, str]:
             "render_status": status, "render_download": download, "asset_search": assets, "billing": billing,
             "render_review": review_description(flavor), "render_cancel": cancel, "render_share": share,
             "render_unshare": unshare, "render_info": info, "render_resume_options": resume_description(flavor)}
+
+
+def comments_description(flavor: str) -> str:
+    """render_comments の説明（12/21、旗 JR_MCP_COMMENTS。中身は受付の frame_review / routes_review）。"""
+    return (
+        "Get feedback on a finished render: read the comments left on its frames, add one, or make a review link. Typical "
+        "requests: 'send this to my client for review', 'make a review link', 'what did the reviewer say?', 'leave a note on "
+        "frame 1', 'レビューに回して', 'コメントを見て直して'. review_link=True returns a link that anyone can open in a browser "
+        "without an account or key until it expires (expires_hours, 1-168, default 72): they see the render and its comments "
+        "and add their own with a name. text adds the user's own note to a frame (frame, default the first; x and y from 0 to "
+        "1 place it on the picture, 0 = left / top). Every call returns this render's comments (by: owner or reviewer) and "
+        "the comments of earlier versions placed by time. To act on the notes, edit the scene and render it again with "
+        "render_final(compare_to=<this job_id>): the same review link then shows the new version, with the earlier version "
+        "next to it. The link is public to whoever has it: ask the user before making one, and give it only to them. Only the "
+        "key that rendered the job can use it; reading comments costs nothing.")
 
 
 def resume_description(flavor: str) -> str:

@@ -1237,6 +1237,21 @@ def cmd_disconnect(c: Client, args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_comments(c: Client, args: argparse.Namespace) -> int:
+    """12/21 コマのコメントとレビューのリンク（受付の旗 JR_FRAME_REVIEW）。標準出力は JSON（--link だけならリンクの URL も標準エラーに）。"""
+    out: dict[str, Any] = {}
+    if args.add:
+        f = int(args.frame or 0) or int(c.job(args.job).get("frame_start") or 1)
+        out["added"] = c.add_comment(args.job, args.add, f, args.x, args.y).get("comment")
+    if args.link:
+        out["review_link"] = {k: v for k, v in c.review_link(args.job, int(args.hours)).items() if k != "ok"}
+        print(f"review link (anyone with it can see the render and comment, until {out['review_link']['expires_at']}): "
+              f"{out['review_link']['review_url']}", file=sys.stderr)
+    out.update({k: v for k, v in c.comments(args.job).items() if k != "ok"})
+    print(_j(out))
+    return 0
+
+
 def cmd_share(c: Client, args: argparse.Namespace) -> int:
     v = c.share(args.job, title=args.title or "", note=args.note or "", include_script=bool(args.script), listed=bool(args.gallery),
                 prompt=args.prompt or "", expires_days=int(args.expires_days or 0))
@@ -1915,6 +1930,15 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("disconnect", help="disconnect one app (id from 'connections')")
     s.add_argument("id")
     s.set_defaults(fn=cmd_disconnect)
+    s = sub.add_parser("comments", help="read and add comments on a finished render's frames; --link makes a review link")
+    s.add_argument("job")
+    s.add_argument("--add", default=None, metavar="TEXT", help="pin a note to a frame")
+    s.add_argument("--frame", type=int, default=0, help="the frame of the note (default: the first)")
+    s.add_argument("--x", type=float, default=None, help="where on the picture, 0 (left) to 1 (right); give --y too")
+    s.add_argument("--y", type=float, default=None, help="where on the picture, 0 (top) to 1 (bottom)")
+    s.add_argument("--link", action="store_true", help="also make a review link anyone can open in a browser to comment")
+    s.add_argument("--hours", type=int, default=72, help="hours the review link works (1 to 168, default 72)")
+    s.set_defaults(fn=cmd_comments)
     s = sub.add_parser("share", help="publish a finished job as a public page (/r/<id>)")
     s.add_argument("job")
     s.add_argument("--title", default=None)

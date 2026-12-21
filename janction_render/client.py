@@ -1452,6 +1452,28 @@ class Client:
         self._raise(r)
         return r.json()
 
+    def comments(self, job_id: str, versions: bool = True) -> dict[str, Any]:
+        """この版のコマのコメント（versions=True なら前の版の分も時刻で置き直して）。12/21 MCP・CLI の入口。"""
+        r = self.s.get(f"{self.server}/v1/jobs/{job_id}/comments", params={"versions": 1 if versions else 0},
+                       headers=self._headers(), timeout=30)
+        self._raise(r)
+        return r.json()
+
+    def add_comment(self, job_id: str, text: str, frame: int, x: Optional[float] = None, y: Optional[float] = None) -> dict[str, Any]:
+        body: dict[str, Any] = {"frame": int(frame), "text": text}
+        if x is not None and y is not None:
+            body.update({"x": x, "y": y})
+        r = self.s.post(f"{self.server}/v1/jobs/{job_id}/comments", headers=self._headers(), json=body, timeout=30)
+        self._raise(r)
+        return r.json()
+
+    def review_link(self, job_id: str, expires_hours: int = 72, follow_versions: bool = True) -> dict[str, Any]:
+        """鍵の無い人がブラウザで絵を見てコメントできるリンク（期限 1〜168 時間）。"""
+        r = self.s.post(f"{self.server}/v1/jobs/{job_id}/review-link", headers=self._headers(),
+                        json={"expires_hours": int(expires_hours), "follow_versions": bool(follow_versions)}, timeout=30)
+        self._raise(r)
+        return r.json()
+
     def shares(self) -> dict[str, Any]:
         r = self.s.get(f"{self.server}/v1/shares", headers=self._headers(), timeout=30)
         self._raise(r)

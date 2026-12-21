@@ -1449,3 +1449,19 @@ def auto_fix_followup(job: dict[str, Any], reread: Callable[[], dict[str, Any]],
                       "names the next preview or why it stopped.")
     return af
 
+
+def comments_reply(out: dict[str, Any]) -> dict[str, Any]:
+    """render_comments の返事に、次の一手と利用者への 1 文を足す（12/21、リモートと stdio で同じ文）。"""
+    jid = out.get("newer_version") or out.get("job_id")
+    revs = [c for c in (out.get("comments") or []) if c.get("by") == "reviewer"]
+    link = out.get("review_link") or {}
+    if link:
+        out["tell_user"] = (f"Review link (works until {link.get('expires_at')}): {link.get('review_url')} . Anyone with it can "
+                            "see the render and comment, without an account.")
+        out["tell_user_ja"] = (f"レビューのリンク（{link.get('expires_at')} まで）: {link.get('review_url')} 。開いた人は、"
+                               "アカウントなしで絵を見てコメントできます。")
+    out["next"] = ("show the user the review_url as a link; they send it to whoever should review. " if link else "") + (
+        f"{len(revs)} reviewer comment(s) on this version. " if revs else "") + (
+        "To act on comments: edit the scene and call render_final with compare_to='" + str(jid) + "' and the same size; ask the "
+        "user first (it is charged). The review link then shows the new version, with the earlier one and its comments")
+    return out

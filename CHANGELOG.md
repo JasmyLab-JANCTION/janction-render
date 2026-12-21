@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.372 - 2026-12-21
+
+- New CLI command `janction-render comments <job_id>`: read the comments on a finished render, pin a note to a frame (`--add`, `--frame`, `--x`, `--y`) and make a review link anyone can open in a browser (`--link`, `--hours`).
+- New MCP tool `render_comments` in the local server: the same comments and review link from an AI app.
+
 ## 0.4.371 - 2026-12-18
 
 - The MCP tools now list `output='web_glb'` on render_final and `only='glb'` on render_download in their parameter descriptions, so an agent finds the web GLB with baked light from the tool list.

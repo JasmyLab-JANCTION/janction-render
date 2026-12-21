@@ -1371,6 +1371,33 @@ def render_unshare(job_id: Annotated[str, Field(description=P["job_id"])]) -> st
         return _j(_fail(exc))
 
 
+def render_comments(job_id: Annotated[str, Field(description=P["job_id"])],
+                    text: Annotated[str, Field(description="A note to pin to a frame (empty: only read the comments).")] = "",
+                    frame: Annotated[int, Field(description="The frame of the note (0: the render's first frame).")] = 0,
+                    x: Annotated[float, Field(description="Where on the picture, 0 (left) to 1 (right); -1: no place.")] = -1.0,
+                    y: Annotated[float, Field(description="Where on the picture, 0 (top) to 1 (bottom); -1: no place.")] = -1.0,
+                    review_link: Annotated[bool, Field(description="True also returns a review link anyone can open in a browser.")] = False,
+                    expires_hours: Annotated[int, Field(description="Hours the review link works, 1-168 (default 72).")] = 72) -> str:
+    """Comments on a finished render and a review link (full description on the tool)."""
+    # 12/21: 受付の REST（/v1/jobs/{id}/comments・/review-link、旗 JR_FRAME_REVIEW）を呼ぶだけ。旗が OFF なら受付が 404
+    c = _client()
+    try:
+        out: dict[str, Any] = {}
+        if text.strip():
+            f = int(frame or 0) or int(c.job(job_id).get("frame_start") or 1)
+            place = (x, y) if 0 <= x <= 1 and 0 <= y <= 1 else (None, None)
+            out["added"] = c.add_comment(job_id, text, f, *place).get("comment")
+        if review_link:
+            out["review_link"] = {k: v for k, v in c.review_link(job_id, expires_hours).items() if k != "ok"}
+        listing = {k: v for k, v in c.comments(job_id).items() if k != "ok"}
+        return _j(mcp_common.comments_reply({**listing, **out}))
+    except ClientError as exc:
+        return _j(_fail(exc))
+
+
+mcp.tool(annotations=_ann(WRITE, "Comments and review link"), description=tooldocs.comments_description("stdio"))(render_comments)
+
+
 @mcp.tool(annotations=_ann(READ, "Quota and billing"))
 def billing(topup_yen: Annotated[int, D("topup_yen", 0)] = 0) -> str:
     """Check the free GPU time left and the credit. With topup_yen = 0 it confirms any payment the user just
