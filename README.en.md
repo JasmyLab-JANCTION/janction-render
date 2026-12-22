@@ -4,6 +4,8 @@
 
 Create and render 3D scenes with Codex, ChatGPT, Claude and other AI agents. No local Blender. No GPU required.
 
+Already have a scene? [Send your `.blend`](https://github.com/JasmyLab-JANCTION/janction-render/tree/main/recipes/your-blend) and get the finished frames or an MP4 back. Many stills at once? [20 products, 100 images, one command](https://github.com/JasmyLab-JANCTION/janction-render/tree/main/recipes/batch-stills).
+
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](https://github.com/JasmyLab-JANCTION/janction-render/blob/main/LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://pypi.org/project/janction-render/)
 [![MCP server](https://img.shields.io/badge/MCP-server-6f42c1.svg)](https://render.janction.jp/blender-mcp)
@@ -45,7 +47,8 @@ For current pricing, free credits, and usage limits, always refer to https://ren
 codex mcp add janction-render --url "https://render.janction.jp/mcp?src=github"
 ```
 
-The sign-in page opens right away and makes a free key: there is no account form and nothing to install. Then ask Codex:
+The sign-in page opens right away and makes a free key: there is no account form and nothing to install. If Codex says later
+that the server needs a login, run `codex mcp login janction-render`. Then ask Codex:
 
 > Render a preview of https://github.com/JasmyLab-JANCTION/janction-render/blob/main/recipes/architecture/scene.py
 
@@ -87,7 +90,7 @@ uvx janction-render try        # renders a sample scene and shows the free GPU t
 Gemini CLI, Grok Build, Copilot CLI and other MCP clients: [the table below](#mcp). An agent that should follow the whole flow by
 itself (preview, fix, price, your OK, final, checked result): add the [JANCTION Render skill](https://github.com/JasmyLab-JANCTION/janction-render/tree/main/skills/janction-render).
 
-Also here, free: [10 Blender render skills](https://github.com/JasmyLab-JANCTION/janction-render/tree/main/plugins/render-skills)
+Also here, free: [14 Blender render skills](https://github.com/JasmyLab-JANCTION/janction-render/tree/main/plugins/render-skills)
 for any AI agent (MIT), usable with a local Blender or with JANCTION Render.
 
 ## What is JANCTION Render?
@@ -143,10 +146,11 @@ Keep 3D files in a repository? Add a button that lets anyone render them from th
 
 ### Free Blender render skills (MIT)
 
-Ten skills that teach any AI agent to render Blender well and prove the result: scene preflight, render settings, color
+14 skills that teach any AI agent to render Blender well and prove the result: scene preflight, render settings, color
 management, lighting recipes, product shots, turntables, clay and wireframe passes, animation delivery checks, reference
-matching, and a director that plans the job. They work with a local Blender (any Blender MCP that runs Python) as well as
-with JANCTION Render, and every Blender code block in them was run on Blender 5.0.1 and 5.2.
+matching, guide frames for AI video models, video cut to the beat of a song, phone scans to video, website hero loops, and
+a director that plans the job. They work with a local Blender (any Blender MCP that runs Python) as well as with JANCTION
+Render, and every Blender code block in them was run on Blender 5.0.1 and 5.2 (phone scans need Blender 5.3).
 
 ```
 /plugin marketplace add JasmyLab-JANCTION/janction-render
