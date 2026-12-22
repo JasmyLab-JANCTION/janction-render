@@ -51,7 +51,7 @@ def word_mask(text):
     cu = bpy.data.curves.new("word", "FONT")
     cu.body, cu.align_x, cu.align_y = text, "CENTER", "CENTER"
     dense = max(map(ord, text)) > 0x2E7F                       # Japanese, Chinese, Korean: more air between the lines, thinner strokes
-    cu.space_line, cu.offset = (1.05, 0.0) if dense else (0.86, 0.012)
+    cu.space_line = 1.05 if dense else 0.86
     ob = bpy.data.objects.new("word", cu)
     scene.collection.objects.link(ob)
     dg = bpy.context.evaluated_depsgraph_get()
@@ -68,6 +68,8 @@ def word_mask(text):
             for a, b in ((0.25, 0.25), (0.75, 0.25), (0.25, 0.75), (0.75, 0.75)):
                 at = Vector((((i + a) / NX - 0.5) * W, ((j + b) / NY - 0.5) * D, 1.0))
                 out[j, i] += 0.25 * (tree.ray_cast(at, down)[0] is not None)
+    if not dense:                                              # one lamp bolder on every side
+        out = np.max([np.roll(out, step, axis) for axis in (0, 1) for step in (-1, 0, 1)], 0)
     return out
 
 
