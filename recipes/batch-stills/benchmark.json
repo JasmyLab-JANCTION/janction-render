@@ -1,0 +1,204 @@
+{
+  "recipe": "batch-stills",
+  "title": "20 products, 100 images, one command",
+  "measured_on": "2026-12-23",
+  "measured_with": "JANCTION Render (https://render.janction.jp), the public service, janction-render 0.4.375, a prepaid key, 4 jobs at a time",
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell",
+  "blender": "5.2 (the version the files were saved with)",
+  "engine": "CYCLES",
+  "output": {
+    "kind": "PNG stills",
+    "size": "1600x1600",
+    "images": 100,
+    "files": 20,
+    "cameras_per_file": 5,
+    "samples": 128,
+    "denoise": true
+  },
+  "final": {
+    "jobs": 20,
+    "status": "done",
+    "seconds_from_first_job_to_last_image_on_disk": 257,
+    "seconds_to_upload_and_estimate_before_that": 98,
+    "estimated_jpy": 120
+  },
+  "total": {
+    "gpu_seconds": 873.3,
+    "charged_jpy": 65
+  },
+  "jobs": [
+    {
+      "model": "ArmChair_01",
+      "job_id": "j_d13d2be09c6244f6",
+      "status": "done",
+      "images": 5,
+      "gpu_seconds": 63.19,
+      "charged_jpy": 3
+    },
+    {
+      "model": "brass_vase_02",
+      "job_id": "j_bdb0a9aa97144a65",
+      "status": "done",
+      "images": 5,
+      "gpu_seconds": 46.63,
+      "charged_jpy": 3
+    },
+    {
+      "model": "ceramic_vase_01",
+      "job_id": "j_c2ddc8eb78804f22",
+      "status": "done",
+      "images": 5,
+      "gpu_seconds": 38.08,
+      "charged_jpy": 3
+    },
+    {
+      "model": "ClassicConsole_01",
+      "job_id": "j_ebca9c916ede415d",
+      "status": "done",
+      "images": 5,
+      "gpu_seconds": 66.3,
+      "charged_jpy": 3
+    },
+    {
+      "model": "ClassicNightstand_01",
+      "job_id": "j_07c10f6a4033479f",
+      "status": "done",
+      "images": 5,
+      "gpu_seconds": 32.77,
+      "charged_jpy": 4
+    },
+    {
+      "model": "coffee_table_round_01",
+      "job_id": "j_cb7dfd8ef1d941ef",
+      "status": "done",
+      "images": 5,
+      "gpu_seconds": 37.76,
+      "charged_jpy": 3
+    },
+    {
+      "model": "folding_wooden_stool",
+      "job_id": "j_6a4c837cb5e84635",
+      "status": "done",
+      "images": 5,
+      "gpu_seconds": 44.05,
+      "charged_jpy": 3
+    },
+    {
+      "model": "GreenChair_01",
+      "job_id": "j_a27679ed05ce47f0",
+      "status": "done",
+      "images": 5,
+      "gpu_seconds": 35.1,
+      "charged_jpy": 4
+    },
+    {
+      "model": "metal_stool_01",
+      "job_id": "j_03e5d1463dcb421b",
+      "status": "done",
+      "images": 5,
+      "gpu_seconds": 41.81,
+      "charged_jpy": 3
+    },
+    {
+      "model": "mid_century_lounge_chair",
+      "job_id": "j_96af0f56042144c2",
+      "status": "done",
+      "images": 5,
+      "gpu_seconds": 38.67,
+      "charged_jpy": 4
+    },
+    {
+      "model": "modern_arm_chair_01",
+      "job_id": "j_6b583bb3bcf64765",
+      "status": "done",
+      "images": 5,
+      "gpu_seconds": 43.65,
+      "charged_jpy": 3
+    },
+    {
+      "model": "modern_coffee_table_01",
+      "job_id": "j_e457be6f32084027",
+      "status": "done",
+      "images": 5,
+      "gpu_seconds": 45.39,
+      "charged_jpy": 3
+    },
+    {
+      "model": "Ottoman_01",
+      "job_id": "j_63f77c5d299e4a96",
+      "status": "done",
+      "images": 5,
+      "gpu_seconds": 56.65,
+      "charged_jpy": 3
+    },
+    {
+      "model": "round_wooden_table_01",
+      "job_id": "j_e59ceea1a145434f",
+      "status": "done",
+      "images": 5,
+      "gpu_seconds": 42.02,
+      "charged_jpy": 3
+    },
+    {
+      "model": "side_table_01",
+      "job_id": "j_a812e3bd9a57405f",
+      "status": "done",
+      "images": 5,
+      "gpu_seconds": 51.78,
+      "charged_jpy": 3
+    },
+    {
+      "model": "side_table_tall_01",
+      "job_id": "j_ee349eb464734033",
+      "status": "done",
+      "images": 5,
+      "gpu_seconds": 36.65,
+      "charged_jpy": 4
+    },
+    {
+      "model": "sofa_02",
+      "job_id": "j_8bb64878bb12478b",
+      "status": "done",
+      "images": 5,
+      "gpu_seconds": 38.68,
+      "charged_jpy": 3
+    },
+    {
+      "model": "sofa_03",
+      "job_id": "j_ab480ee36e444ad3",
+      "status": "done",
+      "images": 5,
+      "gpu_seconds": 38.27,
+      "charged_jpy": 4
+    },
+    {
+      "model": "vintage_wooden_drawer_01",
+      "job_id": "j_599eacf0d03c4e6c",
+      "status": "done",
+      "images": 5,
+      "gpu_seconds": 38.41,
+      "charged_jpy": 3
+    },
+    {
+      "model": "wooden_display_shelves_01",
+      "job_id": "j_e7a348cc1bc04807",
+      "status": "done",
+      "images": 5,
+      "gpu_seconds": 37.44,
+      "charged_jpy": 3
+    }
+  ],
+  "checked": "every image opened: 1600x1600, 100 different pictures, none dark, no product touching the edge of the picture",
+  "price_note": "charged_jpy is what the service charged for this run. The rate on that day was 0.1 JPY per GPU-second; time on a GPU shared with other jobs is divided between them, so a job can be charged less than gpu_seconds x rate. Current prices: https://render.janction.jp/pricing",
+  "assets": "20 furniture models from Poly Haven (https://polyhaven.com/models, CC0), 1k textures; not included here. JANCTION Render is not affiliated with Poly Haven",
+  "licence": "MIT (studio.py, the prompts and the pictures)",
+  "written_by": "an AI agent (Claude, in Claude Code) with examples/batch-stills/render_many.py",
+  "run_it": {
+    "janction_render_cli": "python examples/batch-stills/render_many.py blends/*.blend --max-yen 300",
+    "studio": "blender -b --factory-startup -P recipes/batch-stills/studio.py -- models/ blends/"
+  },
+  "files": {
+    "studio.py": "builds one studio .blend with five cameras per model",
+    "preview.webp": "a contact sheet of the 100 images, 160x160 each"
+  }
+}

@@ -16,6 +16,19 @@ measured GPU time and price. No local Blender. No GPU required. No assets to dow
 </tr>
 </table>
 
+## With your own files
+
+Two recipes start from what you already have.
+
+<table>
+<tr>
+<td width="50%" valign="top"><a href="your-blend/"><img src="your-blend/preview.webp" alt="A slow push towards a house at blue hour"></a><br><b><a href="your-blend/">Your own .blend: test 10 frames, then the whole shot</a></b><br>MP4, 125 frames, the file's own settings · 464.35 GPU-s · 37 JPY</td>
+<td width="50%" valign="top"><a href="batch-stills/"><img src="batch-stills/preview.webp" alt="A contact sheet of 20 products from five angles each"></a><br><b><a href="batch-stills/">20 products, 100 images, one command</a></b><br>100 stills, 1600x1600 · 873.3 GPU-s · 65 JPY</td>
+</tr>
+</table>
+
+Measured on 2026-12-23, each with its own record in `benchmark.json`.
+
 ## Use a recipe
 
 **From an AI agent** (Codex, ChatGPT, Claude, Claude Code, Gemini CLI ...). Connect JANCTION Render once
@@ -80,4 +93,5 @@ More small scenes with their scripts: https://render.janction.jp/examples
 
 ## Licence
 
-MIT. No outside textures, models or fonts are used, so there is nothing else to credit.
+MIT. The six scenes and the example `.blend` use no outside textures, models or fonts, so there is nothing else to credit there.
+The furniture in the [batch-stills](batch-stills/) pictures is from Poly Haven (CC0); its page lists the models.

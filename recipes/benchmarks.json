@@ -100,5 +100,58 @@
       "previews_before_the_final": 1
     }
   ],
-  "price_note": "charged_jpy is what the service charged for this run. The rate on that day was 0.1 JPY per GPU-second; time on a GPU shared with other parts of the same job is divided between them, so a video can be charged less than gpu_seconds x rate. Current prices: https://render.janction.jp/pricing"
+  "price_note": "charged_jpy is what the service charged for this run. The rate on that day was 0.1 JPY per GPU-second; time on a GPU shared with other parts of the same job is divided between them, so a video can be charged less than gpu_seconds x rate. Current prices: https://render.janction.jp/pricing",
+  "your_files": [
+    {
+      "recipe": "your-blend",
+      "measured_on": "2026-12-23",
+      "output": {
+        "kind": "MP4 video",
+        "size": "1920x804",
+        "frames": 125,
+        "samples": 96,
+        "denoise": true
+      },
+      "gpu_seconds": 464.35,
+      "seconds_from_submit_to_done": 126.7,
+      "charged_jpy": 37,
+      "job_id": "j_47a0ada736dd4c82"
+    },
+    {
+      "recipe": "batch-stills",
+      "measured_on": "2026-12-23",
+      "output": {
+        "kind": "PNG stills",
+        "size": "1600x1600",
+        "images": 100,
+        "samples": 128,
+        "denoise": true
+      },
+      "gpu_seconds": 873.3,
+      "seconds_from_first_job_to_last_image_on_disk": 257,
+      "charged_jpy": 65,
+      "job_ids": [
+        "j_d13d2be09c6244f6",
+        "j_bdb0a9aa97144a65",
+        "j_c2ddc8eb78804f22",
+        "j_ebca9c916ede415d",
+        "j_07c10f6a4033479f",
+        "j_cb7dfd8ef1d941ef",
+        "j_6a4c837cb5e84635",
+        "j_a27679ed05ce47f0",
+        "j_03e5d1463dcb421b",
+        "j_96af0f56042144c2",
+        "j_6b583bb3bcf64765",
+        "j_e457be6f32084027",
+        "j_63f77c5d299e4a96",
+        "j_e59ceea1a145434f",
+        "j_a812e3bd9a57405f",
+        "j_ee349eb464734033",
+        "j_8bb64878bb12478b",
+        "j_ab480ee36e444ad3",
+        "j_599eacf0d03c4e6c",
+        "j_e7a348cc1bc04807"
+      ]
+    }
+  ]
 }

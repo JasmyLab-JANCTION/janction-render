@@ -1,0 +1,69 @@
+{
+  "recipe": "your-blend",
+  "title": "Your own .blend: test 10 frames, then the whole shot",
+  "measured_on": "2026-12-23",
+  "measured_with": "JANCTION Render (https://render.janction.jp), the public service, janction-render 0.4.375, a prepaid key, no other job ahead in the queue",
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell",
+  "blender": "5.2 (the version the file was saved with)",
+  "engine": "CYCLES",
+  "output": {
+    "kind": "MP4 video",
+    "size": "1920x804",
+    "frames": 125,
+    "fps": 25,
+    "samples": 96,
+    "denoise": true
+  },
+  "settings_from": "the .blend (--scene-settings): engine, size, samples, frame rate, frame range, denoising, view transform (AgX) and look (Medium High Contrast)",
+  "final": {
+    "job_id": "j_47a0ada736dd4c82",
+    "status": "done",
+    "delivery_check": "deliverable",
+    "gpu_seconds": 430.93,
+    "seconds_from_submit_to_done": 126.7,
+    "charged_jpy": 33
+  },
+  "test_of_10_frames": {
+    "job_id": "j_e705236037b94b3e",
+    "status": "done",
+    "gpu_seconds": 33.42,
+    "seconds_from_submit_to_done": 35.0,
+    "charged_jpy": 4
+  },
+  "total": {
+    "gpu_seconds": 464.35,
+    "charged_jpy": 37
+  },
+  "previews_before_the_final": {
+    "rounds": 5,
+    "rounds_that_failed": 0,
+    "gpu_seconds_each": [
+      7.52,
+      7.01,
+      5.62,
+      6.03,
+      5.2
+    ],
+    "seconds_from_submit_to_done_each": [
+      8.4,
+      8.0,
+      7.8,
+      7.7,
+      6.6
+    ],
+    "note": "each round = the camera move was changed and four moments of the shot were looked at again"
+  },
+  "price_note": "charged_jpy is what the service charged for this run. The rate on that day was 0.1 JPY per GPU-second; time on a GPU shared with other parts of the same job is divided between them, so a video can be charged less than gpu_seconds x rate. The final reused the 10 test frames: they were not rendered or charged again. Current prices: https://render.janction.jp/pricing",
+  "assets": "none: the example file is the house of the architecture recipe with a camera move (make_example.py)",
+  "licence": "MIT (the .blend, the script, the prompt and the pictures)",
+  "written_by": "an AI agent (Claude, in Claude Code) with janction-render (its CLI); the previews above are its real rounds",
+  "run_it": {
+    "janction_render_cli": "uvx janction-render render shot.blend --scene-settings --output mp4 --test --wait",
+    "example_file": "recipes/your-blend/house_walkup.blend"
+  },
+  "files": {
+    "house_walkup.blend": "the example file exactly as it was sent",
+    "preview.webp": "the MP4 as an animated WebP, resized from 1920x804 to 800x336",
+    "result.mp4": "the MP4 exactly as the service returned it (1920x804, 25 fps, 125 frames)"
+  }
+}
