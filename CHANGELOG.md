@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.376 - 2026-12-23
+
+- A lock on materials (`--lock materials` in the CLI, `lock` in the MCP tools) now notices when a texture or logo file was replaced under the same file name. Before, only the name was compared, so a new picture with the old name passed as unchanged. It works when the approved render (`--lock-base`) was made after this update.
+- The CLI has two new commands: `timeline` puts finished shots on one OpenTimelineIO timeline, and `continuity` checks that the shots of one product keep the same shape, materials and text. The service does not offer them yet; until it does, the commands say so and change nothing.
+
 ## 0.4.375 - 2026-12-22
 
 - Files the service makes right after a final finishes are no longer missed: the videos for social posts (`--deliver`), the before/after comparison (`--compare-to`) and the delivery check. `janction-render render` and `render_download` (hosted and local MCP) wait a little while they are being made. Before, a download in the first seconds after the render came back without them.

@@ -1260,6 +1260,78 @@ def cmd_comments(c: Client, args: argparse.Namespace) -> int:
     return 0
 
 
+def _shots(raw: list[str]) -> list[dict[str, str]]:
+    """JOB_ID か JOB_ID=名前 の並び。"""
+    out = []
+    for s in raw:
+        jid, _, name = s.partition("=")
+        out.append({"job_id": jid.strip(), **({"name": name.strip()} if name.strip() else {})})
+    return out
+
+
+def _not_offered(exc: ClientError, what: str) -> bool:
+    """受付の旗が開いていない鍵には道が無い（404 no such route）。番号の間違いと取り違えないように言い分ける。"""
+    if exc.status != 404 or exc.detail != "no such route":
+        return False
+    print(f"error: this service does not offer {what} for your key yet", file=sys.stderr)
+    return True
+
+
+def cmd_timeline(c: Client, args: argparse.Namespace) -> int:
+    """12/22 仕上げを編集ソフトのタイムライン（OpenTimelineIO）と連番の zip に（受付の旗 JR_TIMELINE_EXPORT）。標準出力は JSON。"""
+    dest = Path(args.out or "timeline.zip")
+    if dest.is_dir():
+        dest = dest / "timeline.zip"
+    if dest.exists() and not args.force:
+        print(f"error: {dest} already exists; give another --out, or --force to replace it", file=sys.stderr)
+        return 2
+    try:
+        man = c.timeline(_shots(args.jobs), dest, args.name or "", args.rate or "", args.handles)
+    except ClientError as exc:
+        if _not_offered(exc, "editing timelines"):
+            return 1
+        if isinstance(exc.extra, dict) and exc.extra.get("shots"):
+            print(_j({"shots": exc.extra["shots"]}))      # どのショットの何コマ目が無いか
+        raise
+    print(_j({"file": str(dest.resolve()), "rate": man["rate"], "frames": len(man["files"]), "shots": man["shots"]}))
+    print("unzip it and open timeline.otio in an editor that reads OpenTimelineIO; keep the shot folders next to it", file=sys.stderr)
+    return 0
+
+
+def cmd_continuity(c: Client, args: argparse.Namespace) -> int:
+    """12/22 同じ商品のショットの組: 形・材質・文字が全部のショットで同じかを見る（受付の旗 JR_CONTINUITY）。標準出力は JSON。
+    check は、足せないショットなら 1 で終わる。"""
+    what = args.action
+    words = [w for v in (getattr(args, "changes", None) or []) for w in v.replace(",", " ").split()]
+    extra = {"overrides": words} if words else {}
+    try:
+        if what == "make":
+            keep = [w for v in (args.keep or []) for w in v.replace(",", " ").split()]
+            out = c.continuity(body={"name": args.name, "shots": _shots(args.jobs), **({"identity": keep} if keep else {})})
+        elif what == "show":
+            out = c.continuity(args.set)
+        elif what == "check":
+            out = c.continuity(args.set, "check", {"job_id": args.job, **extra})
+        elif what == "add":
+            out = c.continuity(args.set, "shots", {**_shots([args.job])[0], **extra})
+        elif what == "remove":
+            out = c.continuity_remove(args.set, args.job)
+        elif what == "revert":
+            out = c.continuity(args.set, "revert", {"revision": args.revision})
+        else:
+            out = c.continuity(args.set, "impact", {"job_id": args.job})
+    except ClientError as exc:
+        if _not_offered(exc, "continuity sets"):
+            return 1
+        more = {k: v for k, v in (exc.extra or {}).items() if k in ("reference", "conflicts", "differs", "new_look")}
+        if more:
+            print(_j(more))                               # どのショットがどの項目で違うか
+        raise
+    fits = out.get("ok") is not False
+    print(_j(out if what == "check" else {k: v for k, v in out.items() if k != "ok"}))
+    return 0 if fits else 1
+
+
 def cmd_share(c: Client, args: argparse.Namespace) -> int:
     v = c.share(args.job, title=args.title or "", note=args.note or "", include_script=bool(args.script), listed=bool(args.gallery),
                 prompt=args.prompt or "", expires_days=int(args.expires_days or 0))
@@ -1730,6 +1802,9 @@ def build_parser() -> argparse.ArgumentParser:
     _asset_root_arg(s)
     s.set_defaults(fn=cmd_upload)
 
+    from . import free_cli       # 12/22 Free Render（別のサーバー・別のアカウント。docs/157）
+    free_cli.add_parser(sub)
+
     s = sub.add_parser("verify-package", help="check a downloaded render folder against its package.json (nothing is sent)")
     s.add_argument("folder", help="the folder with package.json and the files")
     s.set_defaults(fn=cmd_verify_package, offline=True)
@@ -1949,6 +2024,37 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--fixed", action="store_true", help="the link keeps showing this version (default: it shows newer "
                    "versions rendered with compare_to)")
     s.set_defaults(fn=cmd_comments)
+    s = sub.add_parser("timeline", help="put finished shots in order on one editing timeline (OpenTimelineIO) with their frames, in a zip")
+    s.add_argument("jobs", nargs="+", metavar="JOB_ID[=NAME]", help="finished finals in cut order; add =NAME to name the clip")
+    s.add_argument("--out", default=None, metavar="FILE", help="the zip to write (default: timeline.zip here)")
+    s.add_argument("--force", action="store_true", help="replace the zip if it is already there")
+    s.add_argument("--name", default=None, help="name of the timeline")
+    s.add_argument("--rate", default=None, help="frame rate of the timeline, such as 24 or 24000/1001 (default: the shots' own)")
+    s.add_argument("--handles", type=int, default=0, help="frames to keep outside each cut, before and after (0 to 48)")
+    s.set_defaults(fn=cmd_timeline)
+    s = sub.add_parser("continuity", help="group the shots of one product and check that its shape, materials and text stay the same")
+    acts = s.add_subparsers(dest="action", required=True)
+    for act, text in (("make", "make a set from approved renders"), ("show", "the shots and versions of a set"),
+                      ("check", "would this render fit? changes nothing; exit code 1 when it does not"),
+                      ("add", "add a render when it fits"), ("remove", "take a render out"),
+                      ("revert", "go back to an earlier version of the set"),
+                      ("impact", "which shots would no longer fit if this render became the reference; changes nothing")):
+        a = acts.add_parser(act, help=text)
+        if act == "make":
+            a.add_argument("name", help="name of the set")
+            a.add_argument("jobs", nargs="+", metavar="JOB_ID[=NAME]", help="approved renders; the first one is the reference")
+            a.add_argument("--keep", action="append", default=None, metavar="ITEMS",
+                           help="what no shot may change (default: geometry,materials,text)")
+        else:
+            a.add_argument("set", metavar="SET_ID", help="ct_... from make")
+        if act == "revert":
+            a.add_argument("revision", type=int)
+        elif act not in ("make", "show"):
+            a.add_argument("job", metavar="JOB_ID[=NAME]" if act == "add" else "JOB_ID")
+        if act in ("check", "add"):
+            a.add_argument("--changes", action="append", default=None, metavar="ITEMS",
+                           help="what this shot changes on purpose: camera, lights, world, color")
+        a.set_defaults(fn=cmd_continuity)
     s = sub.add_parser("share", help="publish a finished job as a public page (/r/<id>)")
     s.add_argument("job")
     s.add_argument("--title", default=None)

@@ -13,11 +13,12 @@ import re
 import os
 import sys
 import time
+import zipfile
 from pathlib import Path
 from typing import Any, Callable, Optional
 
 import requests
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 DEFAULT_SERVER = "https://render.janction.jp"   # 10/7 夜: 既定を公開サービスに（uvx で入れた人がそのまま使える）。手元の受付は JANCTION_RENDER_SERVER=http://127.0.0.1:8340
 LOCAL_SERVER = "http://127.0.0.1:8340"
@@ -1516,6 +1517,45 @@ class Client:
                         json={"expires_hours": int(expires_hours), "follow_versions": bool(follow_versions)}, timeout=30)
         self._raise(r)
         return r.json()
+
+    def timeline(self, shots: list[dict[str, str]], dest: str | Path, name: str = "", rate: str = "", handles: int = 0) -> dict[str, Any]:
+        """仕上げたショットを順に並べた編集ソフト用のタイムライン（timeline.otio）と連番を、1 つの zip で dest に受け取る（12/22 CLI の
+        入口。受付の旗 JR_TIMELINE_EXPORT）。返すのは zip の中の目録（shots・rate・files）。全部のコマが届くまで dest は作らない。"""
+        body: dict[str, Any] = {"shots": shots, **({"name": name} if name else {}), **({"rate": rate} if rate else {}),
+                                **({"handles": int(handles)} if handles else {})}
+        dest = Path(dest)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        part = dest.with_name(dest.name + ".part")
+        try:
+            with self.s.post(f"{self.server}/v1/timelines/package", headers=self._headers(), json=body, stream=True, timeout=600) as r:
+                self._raise(r)
+                with part.open("wb") as fh:
+                    for chunk in r.iter_content(1024 * 1024):
+                        fh.write(chunk)
+            try:
+                with zipfile.ZipFile(part) as z:
+                    man = json.loads(z.read("manifest.json"))
+                    got = {i.filename: i.file_size for i in z.infolist()}
+            except (zipfile.BadZipFile, KeyError, ValueError):
+                raise ClientError(0, "incomplete_download", "the timeline package did not arrive whole; run the command again") from None
+            if any(got.get(f["name"]) != f["bytes"] for f in man["files"]):
+                raise ClientError(0, "incomplete_download", "the timeline package is missing frames; run the command again")
+            try:
+                part.replace(dest)
+            except PermissionError:           # Windows: 前の zip をほかのアプリが開いている
+                raise ClientError(0, "file_in_use", f"{dest} is open in another program; close it or give another file name") from None
+        finally:
+            part.unlink(missing_ok=True)
+        return man
+
+    def continuity(self, set_id: str = "", action: str = "", body: Optional[dict[str, Any]] = None) -> dict[str, Any]:
+        """ショットの組（受付の旗 JR_CONTINUITY、12/22 CLI の入口）。set_id が無ければ作る（body は name・shots・identity）、action が
+        無ければ見る、check・shots・revert・impact は body を送る。"""
+        path = "/v1/continuity" + (f"/{quote(set_id, safe='')}" if set_id else "") + (f"/{action}" if action else "")
+        return self._req("GET" if set_id and not action else "POST", path, **({"json": body or {}} if action or not set_id else {}))
+
+    def continuity_remove(self, set_id: str, job_id: str) -> dict[str, Any]:
+        return self._req("DELETE", f"/v1/continuity/{quote(set_id, safe='')}/shots/{quote(job_id, safe='')}")
 
     def shares(self) -> dict[str, Any]:
         r = self.s.get(f"{self.server}/v1/shares", headers=self._headers(), timeout=30)
