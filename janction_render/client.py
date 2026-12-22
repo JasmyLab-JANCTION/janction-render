@@ -125,6 +125,26 @@ def _place_frames(out: Path, paths: list[Path], names: dict[str, str]) -> list[P
     return placed
 
 
+# 12/15 夜 仕上げを done にした後に受付が作る物: SNS 向けの動画（deliver）・前の版との比べ（compare）・納品の点検
+# （delivery_report、report.json と report_sheet.png）。作っている間は欄の status か state が preparing（描き終える前は waiting）。
+# done の直後に落とすと、これらのファイルを取りこぼす（CLI・手元の MCP で共通）
+MADE_AFTER_DONE = ("deliver", "compare", "delivery_report")
+
+
+def still_making(j: dict[str, Any]) -> bool:
+    return any(isinstance(j.get(k), dict) and bool({j[k].get("status"), j[k].get("state")} & {"waiting", "preparing"})
+               for k in MADE_AFTER_DONE)
+
+
+def wait_made_after(c: Any, j: dict[str, Any], seconds: float = 60.0, pause: float = 2.0) -> dict[str, Any]:
+    """終わった仕事で受付が作っている物（MADE_AFTER_DONE）ができるまで、seconds まで読み直す。過ぎたら今の状態を返す。"""
+    deadline = time.monotonic() + seconds
+    while still_making(j) and time.monotonic() < deadline:
+        time.sleep(pause)
+        j = c.job(j["job_id"])
+    return j
+
+
 def select_artifacts(artifacts: list[dict[str, Any]], only: Optional[str] = None) -> list[dict[str, Any]]:
     """成果物の絞り込み: all / mp4（output.mp4 だけ）/ frames（PNG のコマだけ）/ sheet（4 コマ並べだけ）/ output（mp4 か sheet）。"""
     o = (only or "all").strip().lower()
@@ -1911,6 +1931,7 @@ ASSET_SUFFIXES = frozenset({
     ".spz",                           # 11/16 素材のスキャン（jr_assets.import_splat、旗 JR_SPLAT_ASSETS。受けるかは受付が決める）
     ".bphys", ".blob", ".uni",        # 焼いたキャッシュ（11/9 JR_PRO_ASSETS。受けるかは受付が決める）
     ".wav", ".mp3", ".ogg", ".flac", ".m4a", ".mp4", ".mov", ".webm", ".avi", ".mkv", ".m4v",
+    ".aif", ".aiff",                  # 12/15 シーンの音（JR_SCENE_AUDIO）の受付は受けるのに、台本に渡す素材では断っていた
 })
 TEXT_ASSET_SUFFIXES = frozenset({".json", ".txt", ".csv", ".py"})
 # 12/15 OCIO の設定と LUT（受付の旗 JR_CUSTOM_OCIO の ocio_config。受けるかは受付が決める。server/ocio.py の EXTENSIONS と同じ）。

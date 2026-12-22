@@ -43,6 +43,7 @@ from janction_render.brief import brief as _brief, estimate_brief, final_body_af
     VARIANTS_NEXT, critic_next, final_estimate_text, preview_span_only
 from janction_render.client import Client, ClientError, parse_frames
 from janction_render.client import check_local_files, safe_name  # 11/10 監査
+from janction_render.client import still_making, wait_made_after  # 12/15 夜 描き終えた後に作る物
 from janction_render import desktop_notify, mcp_common, prompts as _prompts, tooldocs
 
 PREVIEW_WAIT_S = 240.0
@@ -301,6 +302,7 @@ def _deliver(c: Client, j: dict[str, Any], paths: list[Path]) -> Optional[Path]:
 # 11/9 描き終わりの見張り: 仕上げを出したら、この手元のサーバーが終わるまで見て、動画を届け先へ置き、デスクトップに通知を出す。
 # AI が render_download を長く待って裏に回された・会話が止まった・待ち方を間違えた、のどれでも、利用者に「終わった」が届く。
 DOWNLOAD_WAIT_CAP_S = 50          # render_download が 1 回で待つ上限。多くの MCP クライアントの道具の時間切れ（60〜120 秒）より短く
+AFTER_DONE_WAIT_S = 20.0          # 12/15 夜 終わった仕事で、描き終えた後に受付が作る物（SNS 向けの動画・比べ・納品の点検）を待つ上限（待ち時間なしの呼び出しでも）
 WATCH_INTERVAL_S = 15.0
 WATCH_LIMIT_S = 12 * 3600
 _DELIVERED: dict[str, Path] = {}  # job_id → 見張りが届けた動画（render_download が同じ物を (2) で写し直さない）
@@ -1279,7 +1281,13 @@ def render_download(job_id: Annotated[str, Field(description=P["job_id"])],
             _OWN_FOLDER.add(job_id)     # 12/16: 待っている間に終わっても、見張りが Downloads に写さないように先に印を付ける
     try:
         cap = float(min(max(int(wait_seconds or 0), 0), DOWNLOAD_WAIT_CAP_S))
+        t0 = time.monotonic()
         j = c.wait(job_id, timeout=cap) if cap > 0 else c.job(job_id)
+        if j["status"] == "done" and still_making(j):
+            # 12/15 夜: 受付は done の後に SNS 向けの動画・比べ・納品の点検を作る。手元の MCP の手順（render_status で終わったのを
+            # 見てから render_download）では作っている途中に当たりやすく、落とさずに「伝えて終わって」と返していた
+            left = max(cap, AFTER_DONE_WAIT_S) - (time.monotonic() - t0)
+            j = wait_made_after(c, j, seconds=max(4.0, left))
         if j["status"] != "done" and not j["artifacts"]:
             b = _brief(j)
             b["hint"] = "nothing to download yet"

@@ -31,7 +31,7 @@ from typing import Any, Optional
 
 from . import hookup, links
 from .brief import welcome_billing
-from .client import Client, ClientError, parse_frames, safe_name, trace_blend_assets
+from .client import Client, ClientError, parse_frames, safe_name, still_making, trace_blend_assets
 
 
 QUICKSTART = """JANCTION Render: render Blender scenes on cloud GPUs from the terminal.
@@ -981,10 +981,12 @@ def cmd_render(c: Client, args: argparse.Namespace) -> int:
 
 
 def _wait_deliver(c: Client, j: dict[str, Any], waits: int = 30, pause: float = 2.0) -> dict[str, Any]:
-    """12/11 --deliver: 縦・正方形・X 向けの動画は描き終えた後にコマから作る。できるまで少し待ってから受け取る（待たないと取りこぼす）。"""
+    """12/11 --deliver: 縦・正方形・X 向けの動画は描き終えた後にコマから作る。できるまで少し待ってから受け取る（待たないと取りこぼす）。
+    12/15 夜: 描き終えた後に作っている間、受付は preparing を返す（waiting は描き終える前）。前は waiting だけを待ち、受付の
+    後処理が混んでいると取りこぼした。前の版との比べ（--compare-to の compare.mp4 など）も同じく描き終えた後に作るので、
+    どちらかを作っている間は読み直す。"""
     for _ in range(waits):
-        dl = j.get("deliver")
-        if not isinstance(dl, dict) or dl.get("status") != "waiting":
+        if not still_making(j):           # SNS 向けの動画・比べ・納品の点検（client.MADE_AFTER_DONE）
             return j
         time.sleep(pause)
         j = c.job(j["job_id"])

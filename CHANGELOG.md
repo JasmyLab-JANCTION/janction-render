@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.375 - 2026-12-22
+
+- Files the service makes right after a final finishes are no longer missed: the videos for social posts (`--deliver`), the before/after comparison (`--compare-to`) and the delivery check. `janction-render render` and `render_download` (hosted and local MCP) wait a little while they are being made. Before, a download in the first seconds after the render came back without them.
+- Scripts can use `.aif` and `.aiff` sound files as assets (`--asset` in the CLI, `assets` in the local MCP server). The service already took them; the client refused to send them.
+- On /start, people who signed in instead of pasting a key also see the card to share a finished render.
+
 ## 0.4.374 - 2026-12-22
 
 - A key the service refuses no longer replaces the key saved on your machine. With a mistyped `--key`, or a mistyped key at `janction-render login`, the CLI and the Python client dropped the saved key for a new empty one, and `login` said the refused key was saved. Now they report the refusal and leave `~/.janction-render.json` as it is.
