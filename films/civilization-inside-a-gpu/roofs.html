@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Write on the roofs</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Type a word and a night city shows it on its roofs. From one point in the sky it is whole. Fly down and it falls apart.">
+<meta name="theme-color" content="#0b0a1c">
+<style>
+:root{color-scheme:dark;--bg:#0b0a1c;--ink:#efedf8;--soft:#b4b1cd;--line:#34315a;--lamp:#ffb163}
+*{box-sizing:border-box;min-width:0}
+html{height:100%;-webkit-text-size-adjust:100%}
+body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:17px/1.6 "Avenir Next",Avenir,"Segoe UI","Hiragino Sans","Yu Gothic UI",system-ui,sans-serif;overflow-x:clip}
+:root[lang=ja] .en,:root[lang=en] .ja{display:none}
+.stage{height:100vh;height:100svh;display:flex;flex-direction:column}
+.view{flex:1;min-height:0;position:relative}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:crosshair}
+.bar{padding:14px max(16px,3vw) 18px;display:grid;gap:12px 28px;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);align-items:center;max-width:1240px;width:100%;margin:0 auto}
+h1{font-size:clamp(24px,2.6vw,34px);line-height:1.1;margin:0 0 4px;font-weight:600;letter-spacing:-.01em}
+.bar p{margin:0;font-size:15px;line-height:1.45;color:var(--soft)}
+.tools{display:grid;gap:10px;grid-template-columns:minmax(0,1fr) auto}
+input[type=text]{width:100%;height:48px;padding:0 14px;font-family:inherit;font-size:18px;font-weight:600;color:var(--ink);background:#17152f;border:1px solid var(--line);border-radius:6px}
+button{height:48px;padding:0 18px;font-family:inherit;font-size:16px;font-weight:600;color:#1a1005;background:var(--lamp);border:0;border-radius:6px;cursor:pointer;white-space:nowrap}
+button.quiet{height:44px;background:none;color:var(--ink);border:1px solid var(--line);padding:0 14px;font-weight:500;font-size:15px}
+:focus-visible{outline:2px solid var(--lamp);outline-offset:2px}
+.way{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:14px;color:var(--soft)}
+.ride{flex:1 1 200px;display:flex;gap:12px;align-items:center}
+.acts{flex:0 1 auto;display:flex;gap:8px}
+.acts button{flex:1 0 auto}
+input[type=range]{flex:1;height:28px;accent-color:var(--lamp);margin:0}
+.more{max-width:1240px;margin:0 auto;padding:clamp(28px,5vw,64px) max(16px,3vw) 56px;display:grid;gap:clamp(32px,5vw,72px);grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid var(--line)}
+h2{font-size:clamp(22px,2.2vw,28px);line-height:1.2;margin:0 0 12px;font-weight:600}
+.more p{margin:0 0 14px;max-width:62ch}
+a{color:var(--lamp);text-underline-offset:3px}
+svg{display:block;width:100%;height:auto;margin:4px 0 18px}
+.say{background:#17152f;border:1px solid var(--line);border-radius:6px;padding:14px 16px;margin:0 0 12px;font-size:16px;overflow-wrap:anywhere}
+.chip{position:absolute;top:10px;height:auto;padding:4px 11px;border-radius:6px;background:rgba(11,10,28,.72);color:var(--ink);font-size:14px;line-height:1.6;font-weight:600;text-decoration:none}
+.by{left:10px}
+#lang{right:10px}
+.sorry{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px}
+[hidden]{display:none!important}
+@media(max-width:760px){.acts{flex:1 1 auto}.bar{grid-template-columns:minmax(0,1fr);padding-top:12px;gap:10px}.bar p{font-size:14px}.more{grid-template-columns:minmax(0,1fr)}h1{font-size:23px}}
+@media(max-height:560px){.bar p{display:none}}
+</style>
+</head>
+<body>
+<main>
+<section class="stage">
+  <div class="view">
+    <canvas id="city" role="img" aria-label="A night city seen from above. The lamps on its roofs show the word you typed."></canvas>
+    <a class="chip by" href="https://render.janction.jp/?utm_source=github">JANCTION Render</a>
+    <button class="chip" id="lang" type="button"></button>
+    <p class="sorry" id="sorry" hidden><span class="en">This page needs WebGL 2, and this browser does not offer it.</span><span class="ja">このページには WebGL 2 が必要です。お使いのブラウザでは使えないようです。</span></p>
+  </div>
+  <div class="bar">
+    <div>
+      <h1><span class="en">Write on the roofs</span><span class="ja">屋上に言葉を出す</span></h1>
+      <p><span class="en">Every lamp on a roof is one pixel. The word is whole from one point in the sky. Move, and it tears.</span><span class="ja">屋上の灯り 1 つが 1 画素です。言葉がつながって見えるのは、空の 1 点からだけ。少し動くと割れます。</span></p>
+    </div>
+    <div class="tools">
+      <input type="text" id="word" maxlength="40" autocomplete="off" autocapitalize="characters" enterkeyhint="done" spellcheck="false" aria-label="Your words">
+      <button id="fly" type="button"></button>
+      <div class="way">
+        <div class="ride">
+          <span class="en">Sky</span><span class="ja">空</span>
+          <input type="range" id="height" min="0" max="1" step="0.001" value="0" aria-label="From the sky down to the street">
+          <span class="en">Street</span><span class="ja">街</span>
+        </div>
+        <div class="acts" id="acts" hidden>
+          <button class="quiet" id="link" type="button"></button>
+          <button class="quiet" id="save" type="button"></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="more">
+  <div>
+    <h2><span class="en">Why it tears</span><span class="ja">割れるわけ</span></h2>
+    <svg id="plan" viewBox="0 0 560 272" role="img" aria-label="Side view: lines from one eye through the roofs of towers down to the picture on the ground"></svg>
+    <p class="en">Each roof shows the part of the picture that lies behind it, seen from one eye high above the centre. From there the parts join. From anywhere else they are roofs at different heights, and the letters fall apart.</p>
+    <p class="ja">どの屋上も、上空の 1 点から見たときに自分のうしろに隠れる部分の絵を映しています。その 1 点からは絵がつながり、ほかの場所からは高さの違う屋上がばらばらに光って見えます。</p>
+  </div>
+  <div>
+    <h2><span class="en">Render it with real light</span><span class="ja">本物の光で描く</span></h2>
+    <p class="en">This page is a sketch that your graphics card draws live. The full version is one Blender file, and you need neither Blender nor a GPU to render it. Paste this into an AI agent that has JANCTION Render (<a href="https://render.janction.jp/?utm_source=github#connect">setup</a>):</p>
+    <p class="ja">このページは、お使いの画面がその場で描いている下絵です。光を計算した版は Blender のファイル 1 つで、Blender も GPU もなしで描けます。JANCTION Render をつないだ AI エージェントに（<a href="https://render.janction.jp/ja/?utm_source=github#connect">つなぎ方</a>）、こう頼んでください。</p>
+    <p class="say" id="say"></p>
+    <p><button class="quiet" id="copy" type="button"></button></p>
+    <p class="en">A 1080p still took 13 seconds and cost 1 JPY. The five-second loop, with a ten-frame test first, took a little over two minutes and cost 26 JPY (measured on 23 December 2026). The free credit of a new key covers both.</p>
+    <p class="ja">1080p の静止画は 13 秒で 1 円、5 秒のループ動画は先に 10 コマ試した分も入れて 2 分あまりで 26 円でした（2026-12-23 の実測）。新しい鍵に付く無料分で足ります。</p>
+    <p class="en">The trick comes from a 30-second film about a city that lives on a graphics chip: <a href="https://github.com/JasmyLab-JANCTION/janction-render/tree/main/films/civilization-inside-a-gpu">Civilization inside a GPU</a>, with its code.</p>
+    <p class="ja">もとは、GPU のチップの上に街がある 30 秒の短編の仕掛けです。<a href="https://github.com/JasmyLab-JANCTION/janction-render/tree/main/films/civilization-inside-a-gpu">CIVILIZATION INSIDE A GPU</a>（コードも公開しています）</p>
+  </div>
+</section>
+</main>
+<script>
+{
+const $ = id => document.getElementById(id), root = document.documentElement, cv = $('city');
+const EYE = 42;                       // the one height from which the word is whole
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, t) => a + (b - a) * t, ease = x => x * x * (3 - 2 * x);
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches, framed = self !== top;
+
+// ---------- the city: one box for each tower ----------
+let W, D, NX, NY, boxes, tops;
+function dice(seed) {
+  return () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+function build(aspect) {
+  W = clamp(Math.round(Math.sqrt(576 * aspect)), 14, 38); D = Math.max(12, Math.round(576 / W)); NX = W * 10; NY = D * 10;
+  const tx = W * 3, ty = D * 3, step = 1 / 3, rnd = dice(7), out = [];
+  const noise = n => {
+    const gx = Math.ceil(tx / n) + 2, g = Array.from({length: gx * (Math.ceil(ty / n) + 2)}, rnd);
+    return (i, j) => { const x = i / n, y = j / n, a = x | 0, b = y | 0, u = ease(x - a), v = ease(y - b), k = b * gx + a; return mix(mix(g[k], g[k + 1], u), mix(g[k + gx], g[k + gx + 1], u), v); };
+  };
+  const big = noise(9), small = noise(3), way = Array.from({length: 61}, (_, i) => camera(i / 60, 0, 0, 1.6).pos);
+  const end = camera(1, 0, 0, 1.6);
+  tops = new Float32Array(tx * ty);
+  for (let j = 0; j < ty; j++) for (let i = 0; i < tx; i++) {
+    const x = i * step - W / 2, y = j * step - D / 2, edge = Math.min(i, tx - 1 - i, j, ty - 1 - j);
+    let room = 99;                                                                    // keep the way of the camera free
+    for (const p of way) if (Math.max(Math.abs(p[0] - x - step / 2), Math.abs(p[1] - y - step / 2)) < .75) room = Math.min(room, p[2] - .45);
+    const vx = x + step / 2 - end.pos[0], vy = y + step / 2 - end.pos[1], ahead = -(vx * end.away[0] + vy * end.away[1]), aside = Math.abs(vx * end.right[0] + vy * end.right[1]);
+    if (ahead > 0 && aside < ahead * .8 + .6) room = Math.min(room, end.pos[2] - .55 + ahead * .42);                   // and its last view open
+    const tall = .35 + 2.3 * big(i, j) ** 2 + 1.2 * small(i, j) * rnd() + .8 * rnd() ** 3;
+    const free = .12 + tall * Math.min(1, .1 + edge / 7), h = Math.max(.05, free > room ? room * mix(.4, 1, rnd()) : free), g = .01;
+    tops[j * tx + i] = h; out.push(x + g, x + step - g, y + g, y + step - g, 0, h, 0);
+    if (rnd() < .42 && h < room - .6) { const s = step * mix(.12, .26, rnd()), t = step * mix(.12, .26, rnd()); out.push(x + s, x + step - s, y + t, y + step - t, h, h + mix(.15, .55, rnd()), 0); }
+  }
+  const X = W / 2, Y = D / 2, e = .1;
+  out.push(-X, X, -Y, Y, -.2, 0, 0, -90, 90, -90, 90, -.6, -.2, 2);
+  out.push(-X - e, X + e, -Y - e, -Y, -.2, .25, 1, -X - e, X + e, Y, Y + e, -.2, .25, 1, -X - e, -X, -Y, Y, -.2, .25, 1, X, X + e, -Y, Y, -.2, .25, 1);
+  boxes = new Float32Array(out);
+}
+
+// ---------- the camera: t = 0 is the eye in the sky, t = 1 the street ----------
+function camera(t, ox, oy, asp) {
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const turn = (v, k, a) => { const c = Math.cos(a), s = Math.sin(a), d = (v[0] * k[0] + v[1] * k[1] + v[2] * k[2]) * (1 - c), w = cross(k, v); return v.map((x, i) => x * c + w[i] * s + k[i] * d); };
+  const rad = Math.PI / 180, el = (90 - 83 * t) * rad, az = (-90 - 38 * t) * rad, dist = Math.exp(mix(Math.log(EYE), Math.log(9), t));
+  let away = [Math.cos(el) * Math.cos(az), Math.cos(el) * Math.sin(az), Math.sin(el)], up = [-Math.sin(el) * Math.cos(az), -Math.sin(el) * Math.sin(az), Math.cos(el)], right = cross(up, away);
+  const swing = .62 * (1 - t) ** 2, look = .5 * t;                                    // high up the pointer moves the camera, in the street it turns the head
+  const move = (yaw, tilt) => { const u = up; away = turn(away, u, yaw); right = turn(right, u, yaw); const r = right; away = turn(away, r, tilt); up = turn(up, r, tilt); };
+  move(ox * swing, oy * swing);
+  const pos = [.6 * t, .5 * t, 1.25 * t].map((x, i) => x + away[i] * dist);
+  move(-ox * look, -oy * look * .35);
+  const x0 = 1.035 * Math.max(W / 2, D / 2 * asp) / EYE, x1 = clamp(.692 / asp, .39, .62) * asp;
+  return {pos, right, up, away, tan: mix(x0, x1, t)};
+}
+function matrix(c, asp) {
+  const n = .05, f = 400, x = 1 / c.tan, y = asp / c.tan, d = v => -(v[0] * c.pos[0] + v[1] * c.pos[1] + v[2] * c.pos[2]), [r, u, a] = [c.right, c.up, c.away], q = (f + n) / (n - f), p = 2 * f * n / (n - f);
+  return new Float32Array([0, 1, 2].flatMap(i => [r[i] * x, u[i] * y, a[i] * q, -a[i]]).concat([d(r) * x, d(u) * y, d(a) * q + p, -d(a)]));
+}
+
+// ---------- the word as a small picture: one pixel for each lamp ----------
+const pen = document.createElement('canvas').getContext('2d', {willReadFrequently: true});
+const FACE = 'px "Gill Sans","Gill Sans MT","Avenir Next","Segoe UI","Hiragino Sans","Yu Gothic UI","Noto Sans CJK JP",sans-serif';
+function lay(text) {                                                                  // break the words so that the letters get as large as they can
+  const parts = /\s/.test(text) ? text.split(/\s+/) : /[\u3040-\u9fff\uac00-\ud7af]/.test(text) ? [...text] : [text], glue = /\s/.test(text) ? ' ' : '';
+  let best = {size: 0}; const seen = new Map(), width = r => { if (!seen.has(r)) seen.set(r, pen.measureText(r).width); return seen.get(r); };
+  const cuts = (n, from) => n === 1 ? [[parts.slice(from).join(glue)]] : Array.from({length: parts.length - from - n + 1}, (_, i) => cuts(n - 1, from + i + 1).map(r => [parts.slice(from, from + i + 1).join(glue), ...r])).flat();
+  pen.font = '700 100' + FACE;
+  for (let n = 1; n <= Math.min(4, parts.length); n++) for (const rows of cuts(n, 0)) {
+    if (rows.slice(1).some(r => /^[、。，．・ー」』）〕】！？!?,.ぁぃぅぇぉっゃゅょァィゥェォッャュョ]/.test(r))) continue;
+    const wide = Math.max(...rows.map(width)), gap = glue ? .92 : 1.12, size = 100 * Math.min(.88 * W * 10 / wide, .8 * D * 10 / (100 * (.72 + gap * (n - 1))));
+    if (size > best.size) best = {size, rows, gap};
+  }
+  return best;
+}
+function picture(text) {
+  const S = 4, c = pen.canvas, n = NX * NY, a = new Float32Array(n), out = new Uint8Array(n * 2);
+  c.width = NX * S; c.height = NY * S;
+  if (text) {
+    const {size, rows, gap} = lay(text), px = size * S;
+    pen.font = '700 ' + px + FACE; pen.textAlign = 'center'; pen.textBaseline = 'alphabetic'; pen.fillStyle = '#fff';
+    const boxes = rows.map(r => pen.measureText(r)), top = boxes[0].actualBoundingBoxAscent, low = boxes.at(-1).actualBoundingBoxDescent, tall = top + low + gap * px * (rows.length - 1);
+    rows.forEach((r, i) => pen.fillText(r, c.width / 2, (c.height - tall) / 2 + top + i * gap * px));
+    const d = pen.getImageData(0, 0, c.width, c.height).data;
+    for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) a[(NY - 1 - (y / S | 0)) * NX + (x / S | 0)] += d[(y * c.width + x) * 4 + 3] / 255 / S / S;
+  }
+  const R = 9, k = Array.from({length: 6 * R + 1}, (_, i) => Math.exp(-(((i - 3 * R) / R) ** 2) / 2)), sum = k.reduce((x, y) => x + y);
+  const soft = (src, dx, dy) => { const r = new Float32Array(n); for (let y = 0; y < NY; y++) for (let x = 0; x < NX; x++) { let s = 0; for (let i = 0; i < k.length; i++) { const u = clamp(x + (i - 3 * R) * dx, 0, NX - 1), v = clamp(y + (i - 3 * R) * dy, 0, NY - 1); s += src[v * NX + u] * k[i]; } r[y * NX + x] = s / sum; } return r; };
+  const halo = soft(soft(a, 1, 0), 0, 1);
+  for (let i = 0; i < n; i++) { out[2 * i] = a[i] * 255; out[2 * i + 1] = Math.min(1, 1.6 * halo[i]) * (1 - a[i]) * 255; }
+  return out;
+}
+
+// ---------- drawing ----------
+const gl = cv.getContext('webgl2', {antialias: false, alpha: false, depth: false, powerPreference: 'high-performance'});
+const CITY_VS = `#version 300 es
+layout(location=0) in vec3 c; layout(location=1) in vec3 n; layout(location=2) in vec4 a; layout(location=3) in vec3 b;
+uniform mat4 M; out vec3 p; flat out vec3 N; flat out float kind;
+void main(){ p=vec3(mix(a.x,a.y,c.x),mix(a.z,a.w,c.y),mix(b.x,b.y,c.z)); N=n; kind=b.z; gl_Position=M*vec4(p,1); }`;
+const CITY_FS = `#version 300 es
+precision highp float; precision highp int;
+in vec3 p; flat in vec3 N; flat in float kind; uniform sampler2D pic, tops; uniform vec3 eye; uniform vec2 size; uniform float done, tick, haze; out vec4 o;
+const float EYE=${EYE}.; const vec3 WORD=vec3(1,.34,.05), CITY=vec3(.08,.36,1), AIR=vec3(.026,.028,.085);
+float rnd(vec3 f){ uvec3 v=uvec3(ivec3(floor(f))+70000)*1664525u+1013904223u; v.x+=v.y*v.z; v.y+=v.z*v.x; v.z+=v.x*v.y; v^=v>>16u; v.x+=v.y*v.z; v.y+=v.z*v.x; v.z+=v.x*v.y; return float(v.z>>8u)/16777216.; }
+float bars(float x,float w,float lo,float hi){ w=max(w,.07); float a=x-.5*w, b=x+.5*w, g=hi-lo; return (floor(b)*g+clamp(fract(b)-lo,0.,g)-floor(a)*g-clamp(fract(a)-lo,0.,g))/w; }   // how much of this pixel the lamps cover
+vec3 paint(vec2 m,float grain){ return 3.8*(m.r*WORD+m.g*WORD*vec3(.9,.35,.5)*.26+(1.-m.r)*CITY*.105*grain); }
+void main(){
+  vec3 c=vec3(.022,.026,.036)*(.5+vec3(.55,.70,1)*.9*max(dot(N,vec3(-.485,-.621,.616)),0.));
+  if(kind>1.5) c*=.45;
+  else if(kind>.5) c=vec3(1.5,.45,.05);
+  else {
+    float tower=rnd(vec3((p.xy+size*.5)*3.,9));
+    vec2 lamps=size*10., u=(p.xy*EYE/(EYE-p.z)/size+.5)*lamps;                               // the pixel that the eye sees through this point
+    if(N.z>.5){
+      vec2 w=fwidth(u); float s=max(w.x,w.y), far=smoothstep(.55,1.7,s);
+      vec2 m=mix(texelFetch(pic,ivec2(clamp(u,vec2(0),lamps-1.)),0).rg,textureLod(pic,u/lamps,log2(max(s,1.))).rg,far);
+      vec3 l=paint(m,mix(.3+1.4*rnd(vec3(u,1)),1.,far));
+      float hit=mix(step(rnd(vec3(u,tick)),done),done,far);                                  // the picture arrives as noise and converges, like a render
+      if(p.z<.001) l*=1.-haze*18.;                                                           // no lamps on the ground once you stand on it
+      c+=l*hit*min(1./done,3.)*(tower*.75+.55)*mix(.12,1.,bars(u.x,w.x,.12,.88)*bars(u.y,w.y,.12,.88));
+    } else if(N.z>-.5){
+      float side=step(.5,abs(N.x)); vec2 v=vec2(mix(p.x,p.y,side)/.034,p.z/.05), w=fwidth(v);
+      float far=smoothstep(.6,2.2,max(w.x,w.y)), r=rnd(vec3(v,side*3.+floor((p.x+p.y)*3.)));
+      float lit=mix(step(.45,r),.55,far)*bars(v.x,w.x,.2,.8)*bars(v.y,w.y,.25,.75)*(tower*tower*2.2+.15), warm=mix(step(.9,r),.18,far);
+      c+=lit*mix(CITY*.75,WORD*1.6,warm);
+      vec2 next=p.xy+N.xy*.03; float low=texelFetch(tops,ivec2(clamp((next+size*.5)*3.,vec2(0),size*3.-1.)),0).r;      // the roof in front of this wall lights it
+      c+=paint(textureLod(pic,next*EYE/(EYE-low)/size+.5,1.5).rg,1.)*exp(-max(p.z-low,0.)*6.)*.13*min(1.,done*1.2);
+    }
+  }
+  c=mix(AIR,c,exp(-haze*distance(eye,p)));
+  o=vec4(sqrt(c/(c+1.)),1);
+}`;
+const FILM_VS = `#version 300 es
+out vec2 uv; void main(){ uv=vec2(gl_VertexID&1,gl_VertexID>>1)*2.; gl_Position=vec4(uv*2.-1.,0,1); }`;
+const FILM_FS = `#version 300 es
+precision highp float; in vec2 uv; uniform sampler2D src; uniform vec2 res; out vec4 o;
+vec3 get(vec2 u,float l){ vec3 c=textureLod(src,u,l).rgb; c*=c; return c/(1.002-c); }
+vec3 glow(float l){ vec2 d=exp2(l)/res*.75; return (get(uv+d*vec2(1,.4),l)+get(uv+d*vec2(-.4,1),l)+get(uv+d*vec2(-1,-.4),l)+get(uv+d*vec2(.4,-1),l))*.25; }
+void main(){
+  vec3 c=get(uv,0.); float s=log2(res.y/720.);
+  c+=glow(2.+s)*.10+glow(3.+s)*.06+glow(4.+s)*.04+glow(5.+s)*.03;
+  c=mix(c,vec3(dot(c,vec3(.543,.357,.1))),.25);                                             // these numbers are fitted to four colours of the real render
+  vec3 x=clamp((log2(max(c,1e-5))+9.43)/13.97,0.,1.); x=pow(x*x*(3.-2.*x),vec3(1.72));
+  x=max(mix(vec3(dot(x,vec3(.21,.72,.07))),x,1.8),0.);
+  vec2 q=uv-.5; x*=1.-.35*dot(q,q);
+  float n=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453); o=vec4(x+(n-.5)/255.,1);
+}`;
+let P, Q, U = {}, vao, inst, pic, roof, buf = {};
+function program(vs, fs) {
+  const p = gl.createProgram();
+  for (const [k, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const h = gl.createShader(k); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(h)); gl.attachShader(p, h); }
+  gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p));
+  return p;
+}
+function prepare() {
+  P = program(CITY_VS, CITY_FS); Q = program(FILM_VS, FILM_FS);
+  for (const n of ['M', 'pic', 'tops', 'eye', 'size', 'done', 'tick', 'haze']) U[n] = gl.getUniformLocation(P, n);
+  U.src = gl.getUniformLocation(Q, 'src'); U.res = gl.getUniformLocation(Q, 'res');
+  const v = [], face = (n, q) => { for (const i of [0, 1, 2, 0, 2, 3]) v.push(...q[i], ...n); };
+  face([0, 0, 1], [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]]); face([0, -1, 0], [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]]); face([0, 1, 0], [[1, 1, 0], [0, 1, 0], [0, 1, 1], [1, 1, 1]]);
+  face([1, 0, 0], [[1, 0, 0], [1, 1, 0], [1, 1, 1], [1, 0, 1]]); face([-1, 0, 0], [[0, 1, 0], [0, 0, 0], [0, 0, 1], [0, 1, 1]]);
+  gl.bindVertexArray(vao = gl.createVertexArray());
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW);
+  gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12);
+  gl.bindBuffer(gl.ARRAY_BUFFER, inst = gl.createBuffer());
+  gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 28, 0); gl.vertexAttribPointer(3, 3, gl.FLOAT, false, 28, 16); gl.vertexAttribDivisor(2, 1); gl.vertexAttribDivisor(3, 1);
+  for (const i of [0, 1, 2, 3]) gl.enableVertexAttribArray(i);
+  pic = gl.createTexture(); roof = gl.createTexture(); buf = {};
+}
+function load() {
+  gl.bindBuffer(gl.ARRAY_BUFFER, inst); gl.bufferData(gl.ARRAY_BUFFER, boxes, gl.STATIC_DRAW);
+  gl.bindTexture(gl.TEXTURE_2D, roof); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, W * 3, D * 3, 0, gl.RED, gl.FLOAT, tops);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+}
+function show(text) {
+  gl.bindTexture(gl.TEXTURE_2D, pic); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, NX, NY, 0, gl.RG, gl.UNSIGNED_BYTE, picture(text)); gl.generateMipmap(gl.TEXTURE_2D);
+  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+}
+function frames(w, h) {                                                               // smooth edges first, then a texture for the glow
+  if (buf.w === w && buf.h === h) return;
+  for (const k of ['a', 'b']) if (buf[k]) gl.deleteFramebuffer(buf[k]);
+  for (const k of ['c', 'z']) if (buf[k]) gl.deleteRenderbuffer(buf[k]);
+  if (buf.t) gl.deleteTexture(buf.t);
+  const n = Math.min(4, gl.getParameter(gl.MAX_SAMPLES)); buf = {w, h, a: gl.createFramebuffer(), b: gl.createFramebuffer(), c: gl.createRenderbuffer(), z: gl.createRenderbuffer(), t: gl.createTexture()};
+  gl.bindRenderbuffer(gl.RENDERBUFFER, buf.c); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n, gl.RGBA8, w, h);
+  gl.bindRenderbuffer(gl.RENDERBUFFER, buf.z); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n, gl.DEPTH_COMPONENT24, w, h);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, buf.a); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, buf.c); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, buf.z);
+  gl.bindTexture(gl.TEXTURE_2D, buf.t); gl.texStorage2D(gl.TEXTURE_2D, 1 + Math.floor(Math.log2(Math.max(w, h))), gl.RGBA8, w, h);
+  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, buf.b); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, buf.t, 0);
+}
+function draw() {
+  const w = cv.width, h = cv.height, asp = w / h, cam = camera(state.t, state.x, state.y, asp), air = [.026, .028, .085].map(c => Math.sqrt(c / (c + 1)));
+  frames(w, h);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, buf.a); gl.viewport(0, 0, w, h); gl.clearColor(...air, 1); gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.useProgram(P); gl.bindVertexArray(vao); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, roof); gl.uniform1i(U.tops, 1); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, pic); gl.uniform1i(U.pic, 0);
+  const deep = ease(clamp((state.t - .24) / .74)), noise = mix(1, .12, ease(clamp((state.t - .45) / .55)));
+  gl.uniformMatrix4fv(U.M, false, matrix(cam, asp)); gl.uniform3fv(U.eye, cam.pos); gl.uniform2f(U.size, W, D);
+  gl.uniform1f(U.done, Math.max(.03, noise * state.done)); gl.uniform1f(U.tick, state.tick); gl.uniform1f(U.haze, .055 * deep);
+  gl.drawArraysInstanced(gl.TRIANGLES, 0, 30, boxes.length / 7);
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER, buf.a); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, buf.b); gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.bindTexture(gl.TEXTURE_2D, buf.t); gl.generateMipmap(gl.TEXTURE_2D);
+  gl.useProgram(Q); gl.uniform1i(U.src, 0); gl.uniform2f(U.res, w, h); gl.drawArrays(gl.TRIANGLES, 0, 3);
+}
+
+// ---------- what moves ----------
+const state = {t: 0, v: 0, x: 0, y: 0, gx: 0, gy: 0, done: still ? 1 : .05, tick: 0}; let trip = null, last = 0, asked = 0, inside = true, slow = 0, detail = 1;
+const wake = () => { if (!asked) asked = requestAnimationFrame(loop); };
+function loop(now) {
+  asked = 0; const gap = now - last, dt = Math.min(.05, gap / 1000 || .016); last = now;
+  if (trip) { slow = gap > 45 && gap < 900 ? slow + 1 : Math.max(0, slow - 1); if (slow > 7 && detail > .4) { slow = 0; detail *= .7; size(); } }      // too slow for this graphics card: fewer pixels
+  if (trip) {
+    trip.at = Math.min(1, trip.at + dt / trip.time); state.v = mix(trip.from, trip.to, .5 - .5 * Math.cos(Math.PI * trip.at)); $('height').value = state.v;
+    if (trip.at === 1) { const next = trip.next; trip = null; label(); next?.(); }
+  }
+  state.t = ease(state.v);
+  const k = 1 - Math.exp(-dt * 7); state.x += (state.gx - state.x) * k; state.y += (state.gy - state.y) * k;
+  state.done = Math.min(1, state.done + dt * (state.done < .4 ? .55 : .9)); state.tick = still ? 0 : Math.floor(now / 240) % 9973;
+  draw();
+  if (trip || state.done < 1 || Math.abs(state.gx - state.x) + Math.abs(state.gy - state.y) > .0005 || (state.t > .45 && !still && inside && !document.hidden)) wake();
+}
+function fly(to, time, next) { trip = {from: state.v, to, at: 0, time: still ? .01 : time, next}; label(to); wake(); }
+function size() {
+  const r = cv.parentElement.getBoundingClientRect(), k = Math.min(devicePixelRatio || 1, 2, 2600 / r.width) * detail, w = Math.max(2, Math.round(r.width * k)), h = Math.max(2, Math.round(r.height * k));
+  if (cv.width === w && cv.height === h) return;
+  cv.width = w; cv.height = h;
+  const asp = clamp(w / h, .42, 2.5);
+  if (!W || Math.abs(Math.log(asp / (W / D))) > .12) { W = 32; D = 18; build(asp); load(); show($('word').value.trim()); }
+  draw(); wake();
+}
+
+// ---------- words around it ----------
+const FILE = 'https://github.com/JasmyLab-JANCTION/janction-render/blob/main/films/civilization-inside-a-gpu/hello_roofs.py';
+const SAY = {en: {down: 'Fly down', up: 'Back up', link: 'Copy link', save: 'Save picture', copy: 'Copy the sentence', ok: 'Copied', lang: '日本語', field: 'Your words', scene: 'A night city seen from above. The lamps on its roofs show the word you typed.', slide: 'From the sky down to the street', ask: w => `Take ${FILE}, put “${w}” on the roofs and render a preview.`},
+  ja: {down: '街へ降りる', up: '空へ戻る', link: 'リンクをコピー', save: '絵を保存', copy: 'この文をコピー', ok: 'コピーしました', lang: 'English', field: '出したい言葉', scene: '真上から見た夜の街。屋上の灯りが、入力した言葉になっている。', slide: '空から街までの高さ', ask: w => `${FILE} の屋上の文字を「${w}」に変えて、試し描きして`}};
+const words = () => SAY[root.lang];
+function label(to = trip ? trip.to : state.v) { $('fly').textContent = to > .5 ? words().up : words().down; }
+function speak(lang) {
+  root.lang = lang; const s = words(); for (const k of ['link', 'save', 'copy', 'lang']) $(k).textContent = s[k]; $('word').setAttribute('aria-label', s.field); cv.setAttribute('aria-label', s.scene); $('height').setAttribute('aria-label', s.slide); label(); sentence();
+}
+const word = () => $('word').value.trim() || 'HELLO WORLD';
+const sentence = () => { $('say').textContent = words().ask(word().replace(/["“”「」『』`<>]/g, '')); };
+const pack = s => /^[A-Za-z0-9]+( [A-Za-z0-9]+)*$/.test(s) ? s.replaceAll(' ', '-') : '_' + btoa(String.fromCharCode(...new TextEncoder().encode(s))).replaceAll('+', '-').replaceAll('/', '.').replace(/=+$/, '');
+function unpack(h) {
+  try { return (h[0] === '_' ? new TextDecoder().decode(Uint8Array.from(atob(h.slice(1).replaceAll('-', '+').replaceAll('.', '/')), c => c.charCodeAt(0))) : decodeURIComponent(h).replaceAll('-', ' ')).slice(0, 40); } catch { return ''; }
+}
+async function copied(button, text, shown) { try { await navigator.clipboard.writeText(text); button.textContent = words().ok; setTimeout(() => { button.textContent = words()[button.id]; }, 1600); } catch { if (shown) getSelection().selectAllChildren(shown); } }
+
+// the side view that explains it: an eye, towers of different heights, and the picture on the ground
+{ const eye = [280, 14], ground = 236, on = [0, 1, 1, 0, 1, 0, 0, 1, 1, 0], tall = [40, 96, 62, 118, 30, 78, 124, 52, 88, 36], w = 44, x0 = 60; let s = '';
+  const at = (gx, y) => eye[0] + (gx - eye[0]) * (y - eye[1]) / (ground - eye[1]), hue = i => on[i] ? '#ffb163' : '#4967c9';
+  tall.forEach((h, i) => { const a = x0 + i * w; if (on[i]) s += `<path d="M${eye} L${a} ${ground} L${a + w} ${ground}Z" fill="${hue(i)}" opacity=".16"/>`; });
+  tall.forEach((h, i) => { const y = ground - h, a = x0 + i * w, l = at(a, y), r = at(a + w, y);
+    s += `<rect x="${l + 1}" y="${y}" width="${r - l - 2}" height="${h}" fill="#25224a"/><rect x="${l + 1}" y="${y - 5}" width="${r - l - 2}" height="6" fill="${hue(i)}"/><rect x="${a}" y="${ground + 4}" width="${w}" height="9" fill="${hue(i)}"/>`; });
+  const say = (x, y, en, ja) => `<text class="en" x="${x}" y="${y}" fill="#b4b1cd" font-size="14">${en}</text><text class="ja" x="${x}" y="${y}" fill="#b4b1cd" font-size="14">${ja}</text>`;
+  $('plan').innerHTML = s + `<circle cx="${eye[0]}" cy="${eye[1]}" r="6" fill="#efedf8"/>` + say(296, 19, 'the one point', '空の 1 点') + say(60, 266, 'the picture', '絵') + say(at(x0 + 9 * w, ground - 36) + 48, ground - 34, 'a roof', '屋上'); }
+
+$('word').value = unpack(location.hash.slice(1)) || 'HELLO WORLD';
+const pair = root.dataset.other;                                                      // a hosted copy has one address for each language
+speak(pair ? root.lang : /^ja/.test(navigator.language) ? 'ja' : 'en');
+if (!gl) { cv.hidden = true; $('sorry').hidden = false; }
+else {
+  prepare(); size(); new ResizeObserver(size).observe(cv.parentElement);
+  new IntersectionObserver(e => { inside = e[0].isIntersecting; wake(); }).observe(cv);
+  let typing; const stop = () => { trip = null; };
+  $('word').addEventListener('input', () => { sentence(); clearTimeout(typing); typing = setTimeout(() => { show($('word').value.trim()); state.done = still ? 1 : Math.min(state.done, .12); if (state.v > .35 && !trip) fly(0, 2.6); wake(); }, 120); });
+  $('word').addEventListener('focus', e => e.target.select());
+  $('word').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) e.target.blur(); });
+  $('height').addEventListener('input', e => { stop(); state.v = +e.target.value; label(); wake(); });
+  $('fly').addEventListener('click', () => fly((trip ? trip.to : state.v) > .5 ? 0 : 1, 4.6));
+  $('lang').addEventListener('click', () => { if (pair) location.href = pair + '#' + pack(word()); else speak(root.lang === 'ja' ? 'en' : 'ja'); });
+  let hold = null; const point = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 2 - 1, (e.clientY - r.top) / r.height * 2 - 1]; };
+  cv.addEventListener('pointerdown', e => { hold = {p: point(e), x: state.gx, y: state.gy}; });
+  cv.addEventListener('pointermove', e => {
+    const [x, y] = point(e);
+    if (e.pointerType === 'mouse') { const calm = v => Math.sign(v) * Math.max(0, Math.abs(v) - .1) / .9; state.gx = calm(x); state.gy = -calm(y); }   // a quiet spot in the middle, where the word is whole
+    else if (hold) { state.gx = clamp(hold.x - (x - hold.p[0]) * 1.4, -1, 1); state.gy = clamp(hold.y + (y - hold.p[1]) * 1.4, -1, 1); }
+    wake();
+  });
+  const rest = () => { hold = null; state.gx = state.gy = 0; wake(); };
+  for (const n of ['pointerleave', 'pointerup', 'pointercancel']) cv.addEventListener(n, e => { if (n === 'pointerleave' || e.pointerType !== 'mouse') rest(); });
+  $('copy').addEventListener('click', e => copied(e.currentTarget, $('say').textContent, $('say')));
+  if (!framed) {
+    $('acts').hidden = false;
+    $('link').addEventListener('click', e => { const h = '#' + pack(word()); history.replaceState(null, '', h); copied(e.currentTarget, location.href); });
+    $('save').addEventListener('click', () => {
+      const was = state.done; state.done = 1; draw(); state.done = was;                 // the finished picture, not the noise it starts from
+      const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = cv.width; c.height = cv.height; x.drawImage(cv, 0, 0);
+      if (location.protocol === 'https:') { const px = Math.round(Math.max(12, c.width / 80)); x.font = px + 'px sans-serif'; x.textAlign = 'right'; x.fillStyle = 'rgba(239,237,248,.75)'; x.fillText(location.host + location.pathname.replace(/\/(index\.html)?$/, ''), c.width - px, c.height - px); }
+      c.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'roofs.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000); });
+    });
+  }
+  addEventListener('hashchange', () => { const w = unpack(location.hash.slice(1)); if (w) { $('word').value = w; $('word').dispatchEvent(new Event('input')); } });
+  document.addEventListener('visibilitychange', wake);
+  cv.addEventListener('webglcontextlost', e => e.preventDefault());
+  cv.addEventListener('webglcontextrestored', () => { prepare(); load(); show($('word').value.trim()); wake(); });
+  const quiet = new URLSearchParams(location.search).get('at');                       // ?at=0.6 opens at one point of the way, without the first flight
+  if (quiet !== null) { state.v = clamp(+quiet); state.done = 1; $('height').value = state.v; label(); wake(); }
+  else if (!still) { let seen = false; const once = () => { seen = true; }; for (const n of ['pointerdown', 'keydown', 'input']) addEventListener(n, once, {once: true, capture: true}); setTimeout(() => { if (!seen) fly(1, 4.6, () => setTimeout(() => { if (!seen) fly(0, 4.6); }, 700)); }, 2600); }
+  wake();
+}
+}
+</script>
+</body>
+</html>
