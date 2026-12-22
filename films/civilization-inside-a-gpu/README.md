@@ -38,7 +38,7 @@ whole in frame 1, then the camera dives between the towers and comes back up, an
 To try words first, download [`roofs.html`](roofs.html) and open it in a browser. It draws a sketch of the city live: type, move the
 pointer until the word tears, fly down to the streets. It is one file without libraries, and it sends nothing anywhere.
 
-You need neither Blender nor a GPU for it. Paste this into an AI agent that has JANCTION Render
+To render the real thing you need neither Blender nor a GPU. Paste this into an AI agent that has JANCTION Render
 ([setup](https://github.com/JasmyLab-JANCTION/janction-render#quick-start), about a minute):
 
 > Take https://github.com/JasmyLab-JANCTION/janction-render/blob/main/films/civilization-inside-a-gpu/hello_roofs.py, put
