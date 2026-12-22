@@ -9,7 +9,8 @@ turns out to be the card the city lives in.
 
 **[Watch the film](https://x.com/JANCTION_Global/status/2135367750625427693)** (29 seconds) ·
 **[How it was made](https://x.com/0xjasmy/status/2135372558874837420)** (53 seconds) ·
-**[The write-up](https://dev.to/_903a3934b362f0afe2a8/a-4k-short-film-written-by-claude-code-in-blender-the-code-the-trick-and-the-bill-510n)** ([in Japanese](https://zenn.dev/renderjanction/articles/771a2a40d5e7aa))
+**[The write-up](https://dev.to/_903a3934b362f0afe2a8/a-4k-short-film-written-by-claude-code-in-blender-the-code-the-trick-and-the-bill-510n)** ([in Japanese](https://zenn.dev/renderjanction/articles/771a2a40d5e7aa)) ·
+**[Put your own word on the roofs](#put-your-own-word-on-the-roofs)**
 
 Claude (Opus 5.6, in Claude Code) wrote everything in `src/` from a written brief: shapes, materials, lights, camera moves,
 finishing and sound. Nobody opened the Blender window. Nothing was imported either: no models, textures, HDRIs or sound samples.
@@ -26,6 +27,40 @@ path tracer does, and what appears is the card itself.
 
 The picture shows exactly twelve times the width of the chip. When the camera has risen to twelve times the height, it sees the
 real card framed just as the roofs showed it. The code is `picture_nodes()` in [`src/materials.py`](src/materials.py).
+
+## Put your own word on the roofs
+
+![HELLO WORLD, whole from one point above, torn on the way down, gone in the streets, converging on the way back up](images/hello_roofs.webp)
+
+[`hello_roofs.py`](hello_roofs.py) is the same trick on its own: one file, no downloads. Change `WORD` and render it. The word is
+whole in frame 1, then the camera dives between the towers and comes back up, and after 120 frames it starts again.
+
+You need neither Blender nor a GPU for it. Paste this into an AI agent that has JANCTION Render
+([setup](https://github.com/JasmyLab-JANCTION/janction-render#quick-start), about a minute):
+
+> Take https://github.com/JasmyLab-JANCTION/janction-render/blob/main/films/civilization-inside-a-gpu/hello_roofs.py, put
+> MY NAME on the roofs and render a preview.
+
+Or in a terminal (needs [uv](https://docs.astral.sh/uv/)), from this folder:
+
+```bash
+uvx janction-render preview hello_roofs.py
+uvx janction-render render hello_roofs.py --frames 1-120 --size 1280x720 --samples 64 --output mp4 --test --wait
+```
+
+Or in your own Blender, 5.0 or later:
+
+```bash
+blender -b -P hello_roofs.py -P ../../recipes/render_local.py -- --out hello.png
+```
+
+| Measured on 2026-12-23 | Time | GPU time | Charged |
+|---|---|---|---|
+| Preview, 1280x720 | 6 s | 3.4 s | 1 JPY |
+| Still, 1920x1080, 128 samples | 13 s | 12.6 s | 1 JPY |
+| The loop as MP4, 1280x720, 64 samples | 2 min 11 s with its ten-frame test | 330 s | 26 JPY |
+
+A new key starts with free credit, so your first words cost nothing. Japanese, Chinese and Korean work too.
 
 ## One scale
 
