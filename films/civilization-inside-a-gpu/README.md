@@ -35,8 +35,9 @@ real card framed just as the roofs showed it. The code is `picture_nodes()` in [
 [`hello_roofs.py`](hello_roofs.py) is the same trick on its own: one file, no downloads. Change `WORD` and render it. The word is
 whole in frame 1, then the camera dives between the towers and comes back up, and after 120 frames it starts again.
 
-To try words first, download [`roofs.html`](roofs.html) and open it in a browser. It draws a sketch of the city live: type, move the
-pointer until the word tears, fly down to the streets. It is one file without libraries, and it sends nothing anywhere.
+To try words first, open **[render.janction.jp/roofs](https://render.janction.jp/roofs)**. It draws a sketch of the city live: type,
+move the pointer until the word tears, fly down to the streets. The word never leaves your browser. The page is one file without
+libraries, [`roofs.html`](roofs.html), and it also works offline.
 
 To render the real thing you need neither Blender nor a GPU. Paste this into an AI agent that has JANCTION Render
 ([setup](https://github.com/JasmyLab-JANCTION/janction-render#quick-start), about a minute):

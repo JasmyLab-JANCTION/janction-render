@@ -358,7 +358,7 @@ else {
   prepare(); size(); new ResizeObserver(size).observe(cv.parentElement);
   new IntersectionObserver(e => { inside = e[0].isIntersecting; wake(); }).observe(cv);
   let typing; const stop = () => { trip = null; };
-  $('word').addEventListener('input', () => { sentence(); clearTimeout(typing); typing = setTimeout(() => { show($('word').value.trim()); state.done = still ? 1 : Math.min(state.done, .12); if (state.v > .35 && !trip) fly(0, 2.6); wake(); }, 120); });
+  $('word').addEventListener('input', () => { sentence(); clearTimeout(typing); typing = setTimeout(() => { show($('word').value.trim()); state.done = still ? 1 : Math.min(state.done, .12); if ((trip ? trip.to : state.v) > .35) fly(0, 2.6); wake(); }, 120); });
   $('word').addEventListener('focus', e => e.target.select());
   $('word').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) e.target.blur(); });
   $('height').addEventListener('input', e => { stop(); state.v = +e.target.value; label(); wake(); });
