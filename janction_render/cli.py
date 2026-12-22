@@ -2099,6 +2099,9 @@ def main(argv: list[str] | None = None) -> int:
             print(_j(pay))
             return 3
         print(f"error: {exc}", file=sys.stderr)
+        if exc.status == 401 and (args.key or os.environ.get("JANCTION_RENDER_API_KEY")):
+            print(f"the key in {'--key' if args.key else 'JANCTION_RENDER_API_KEY'} was refused; the key saved on this machine "
+                  "was not used and not changed", file=sys.stderr)
         specs = [str(s) for s in ((exc.extra or {}).get("asset_urls") or []) if _is_remote_asset(s)]
         if exc.error == "bad_asset" and specs:
             # 11/30: 受付の文は asset_urls（MCP の引数）で直し方を言う。CLI では --asset に同じ物を書く

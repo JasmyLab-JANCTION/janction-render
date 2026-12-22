@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.374 - 2026-12-22
+
+- A key the service refuses no longer replaces the key saved on your machine. With a mistyped `--key`, or a mistyped key at `janction-render login`, the CLI and the Python client dropped the saved key for a new empty one, and `login` said the refused key was saved. Now they report the refusal and leave `~/.janction-render.json` as it is.
+- When the saved key itself is refused, the CLI, the Python client and the local MCP server still make a new key once; they now say so and keep the old key in the same file.
+- The payment links for a monthly plan, auto top-up and a payment page you have not finished (`POST /v1/billing/subscribe`, `POST /v1/billing/autocharge`, `POST /v1/billing/sync`, `GET /v1/me`) open through render.janction.jp and go on to the same Stripe page, as one-time top-ups already did. The Stripe address is in `stripe_checkout_url` / `pending_stripe_checkout_url`.
+- On /start, when Claude fixes a script that stopped with an error, the reason, the lines that changed and a link to save the fixed script stay under the result.
+- The tool list in `/facts.json` includes `render_comments`, so it matches the hosted MCP server.
+
 ## 0.4.373 - 2026-12-21
 
 - `janction-render comments --link --fixed` makes a review link that keeps showing this version (by default the link shows newer versions rendered with compare_to).

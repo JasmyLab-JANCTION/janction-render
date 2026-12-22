@@ -894,6 +894,7 @@ class Client:
 
         self.server = (server or os.environ.get("JANCTION_RENDER_SERVER") or DEFAULT_SERVER).rstrip("/")
         self._key = (api_key or os.environ.get("JANCTION_RENDER_API_KEY") or "").strip() or None
+        self._key_given = self._key is not None         # 渡された鍵（--key・環境変数）。断られても手元の控えには触らない（12/22）
         self._insecure = insecure_server(self.server)   # 11/30 監査: 平文の受付には鍵を送らない（key() で断る）
         self.s = _Session(self.server)
         # 受付に名乗る（どの入口から来たかを数える。個人を特定するものは入れない）。JANCTION_RENDER_CLIENT で上書きできる
@@ -906,22 +907,45 @@ class Client:
             raise ClientError(0, "insecure_server", self._insecure, extra={"server": self.server, "retryable": False})
         if self._key:
             return self._key
-        cache = self._read_cache()
-        cached = cache.get(self.server)
+        cached = self._read_cache().get(self.server)
         if cached:
             self._key = cached
             return cached
+        return self._new_key()
+
+    def _new_key(self, refused: str = "") -> str:
+        """新しい鍵を作って、この PC に覚える。refused は受付に断られた前の鍵（控えに別の名前で残す。残高の問い合わせに要る）。"""
         r = self.s.post(f"{self.server}/v1/keys", json={"label": self.s.headers.get("X-Client", "auto")}, timeout=15)
         self._raise(r)
         self._key = r.json()["api_key"]
         first = r.json().get("first_render")
-        if isinstance(first, dict) and first.get("cli"):
+        cache = self._read_cache()
+        if refused:
+            cache[f"{self.server}#refused"] = refused
+            print(f"janction-render: the saved key {refused[:10]}... was refused (unknown or revoked), so a new key was saved in its "
+                  "place. The old one is kept in ~/.janction-render.json", file=sys.stderr)
+        elif isinstance(first, dict) and first.get("cli"):
             # 10/21 v2.1 ACT-01: 鍵を作っただけで離れる人が多い（Phase 0 で API・CLI 19 本）。最初の 1 枚の道を標準エラーに 1 行
             print(f"janction-render: a new key was saved; nothing has rendered yet. To check rendering works: {first['cli']}",
                   file=sys.stderr)
         cache[self.server] = self._key
         self._write_cache(cache)
         return self._key
+
+    def _replace_refused_key(self) -> bool:
+        """401 で断られた鍵の後始末。別の鍵でもう 1 回試してよいときだけ True。
+        12/22: --key で渡した鍵が断られただけで、保存済みの別の鍵（残高つき）を消し、空の新しい鍵で上書きしていた（login は断られた鍵を
+        「保存した」と言っていた）。渡された鍵なら何もしない（その鍵の 401 をそのまま伝える）。控えから読んだ鍵でも、控えがほかの
+        プロセスで別の鍵に替わっていれば、それを使う。取り直すのは控えの鍵そのものが断られたときだけで、新しい鍵が作れてから書き替える
+        （作れなければ控えはそのまま）。"""
+        if self._key_given or not self._key:
+            return False
+        refused, saved = self._key, self._read_cache().get(self.server)
+        if saved and saved != refused:
+            self._key = saved
+        else:
+            self._new_key(refused)
+        return True
 
     def forget_key(self) -> None:
         cache = self._read_cache()
@@ -970,9 +994,8 @@ class Client:
 
     def _req(self, method: str, path: str, timeout: float = 30.0, **kw: Any) -> Any:
         r = self.s.request(method, f"{self.server}{path}", headers=self._headers(), timeout=timeout, **kw)
-        if r.status_code == 401 and not os.environ.get("JANCTION_RENDER_API_KEY"):
+        if r.status_code == 401 and self._replace_refused_key():
             # 覚えていた一時キーが受付側で消えた（受付の作り直しなど）。1 回だけ取り直す。
-            self.forget_key()
             r = self.s.request(method, f"{self.server}{path}", headers=self._headers(), timeout=timeout, **kw)
         self._raise(r)
         return r.json()
@@ -1487,7 +1510,7 @@ class Client:
         self._raise(r)
         if self._read_cache().get(self.server) == key:
             self.forget_key()
-        self._key = None
+        self._key, self._key_given = None, False
         return r.json()
 
     def connections(self) -> dict[str, Any]:
