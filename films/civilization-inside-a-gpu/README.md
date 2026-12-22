@@ -60,7 +60,8 @@ blender -b -P hello_roofs.py -P ../../recipes/render_local.py -- --out hello.png
 | Still, 1920x1080, 128 samples | 13 s | 12.6 s | 1 JPY |
 | The loop as MP4, 1280x720, 64 samples | 2 min 11 s with its ten-frame test | 330 s | 26 JPY |
 
-A new key starts with free credit, so your first words cost nothing. Japanese, Chinese and Korean work too.
+A new key starts with free credit, so your first words cost nothing. Japanese, Chinese and Korean work too. The delivery check of
+the loop asks you to look at frames 60 to 74, because they are much darker than the rest. That is the bottom of the dive.
 
 ## One scale
 
