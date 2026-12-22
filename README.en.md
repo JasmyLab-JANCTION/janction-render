@@ -31,6 +31,8 @@ Real outputs: each scene was written by an AI agent and rendered on JANCTION's G
 5 to 14 GPU-seconds each, the two videos about 3 GPU-minutes each.
 Prompt, Blender script, GPU time and price for every one: **[JANCTION AI 3D Recipes](https://github.com/JasmyLab-JANCTION/janction-render/tree/main/recipes)**.
 
+A whole short film made this way, 648 CG frames in 4K, with all its code and the measured GPU time and price: **[CIVILIZATION INSIDE A GPU](https://github.com/JasmyLab-JANCTION/janction-render/tree/main/films/civilization-inside-a-gpu)**.
+
 <!-- terms:pricing_pointer_en -->
 For current pricing, free credits, and usage limits, always refer to https://render.janction.jp/pricing and https://render.janction.jp/facts.json. Pricing and limits may change over time.
 <!-- /terms:pricing_pointer_en -->

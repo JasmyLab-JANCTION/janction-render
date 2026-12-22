@@ -1,0 +1,3 @@
+# shell scripts must keep LF, also in a copy made on Windows
+*.sh text eol=lf
+*.py text eol=lf

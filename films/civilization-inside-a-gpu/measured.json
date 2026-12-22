@@ -1,0 +1,107 @@
+{
+ "film": "CIVILIZATION INSIDE A GPU",
+ "measured_on": "2026-12-22",
+ "service": "JANCTION Render, public service, prepaid key",
+ "note": "gpu_seconds and charged_jpy are the job records of the service. Time on a GPU that is shared with other jobs is divided between them, so a charge can be lower than gpu_seconds x 0.1 JPY.",
+ "output": {
+  "size": [
+   3840,
+   2160
+  ],
+  "fps": 24,
+  "frames": 714,
+  "cg_frames": 648,
+  "title_frames": 66,
+  "seconds": 29.75
+ },
+ "settings": {
+  "engine": "CYCLES",
+  "blender": "5.2",
+  "samples": 128,
+  "adaptive_threshold": 0.01,
+  "adaptive_min_samples": 24,
+  "denoiser": "OPENIMAGEDENOISE",
+  "motion_blur_shutter": 0.5,
+  "view": "AgX, Medium High Contrast",
+  "exr": "half float, DWAA"
+ },
+ "scenes": {
+  "city": {
+   "frames": "1-500",
+   "towers": 8060,
+   "tower_prototypes": 67,
+   "bridges": 871,
+   "triangles_in_the_scene": 19051919,
+   "triangles_stored": 952107
+  },
+  "data_hall": {
+   "frames": "501-648",
+   "cards": 3695,
+   "triangles_in_the_scene": 568179747,
+   "triangles_stored": 1129371
+  }
+ },
+ "film_total": {
+  "frames": 889,
+  "gpu_seconds": 26555.5,
+  "charged_jpy": 1729
+ },
+ "film_jobs": [
+  {
+   "what": "film, first render, 3840x2160, 128 samples",
+   "jobs": 2,
+   "frames": 648,
+   "gpu_seconds": 19705.4,
+   "charged_jpy": 1284
+  },
+  {
+   "what": "film, rendered again: frames 88-282 and 603-648",
+   "jobs": 2,
+   "frames": 241,
+   "gpu_seconds": 6850.1,
+   "charged_jpy": 445
+  }
+ ],
+ "other_jobs": [
+  {
+   "what": "free previews, 4 frames each",
+   "jobs": 4,
+   "frames": 16,
+   "gpu_seconds": 32.0,
+   "charged_jpy": 0
+  },
+  {
+   "what": "two tests of 10 frames in a row with the final settings",
+   "jobs": 2,
+   "frames": 20,
+   "gpu_seconds": 654.8,
+   "charged_jpy": 48
+  },
+  {
+   "what": "stills and key pictures, 4K, 512 samples (two key pictures were made twice)",
+   "jobs": 6,
+   "frames": 17,
+   "gpu_seconds": 1882.5,
+   "charged_jpy": 107
+  },
+  {
+   "what": "explanation: clay, wireframe, districts, light, clips",
+   "jobs": 8,
+   "frames": 602,
+   "gpu_seconds": 3197.2,
+   "charged_jpy": 175
+  },
+  {
+   "what": "an eight-second loop, 3840x2160",
+   "jobs": 2,
+   "frames": 224,
+   "gpu_seconds": 6659.9,
+   "charged_jpy": 420
+  }
+ ],
+ "everything": {
+  "jobs": 26,
+  "gpu_seconds": 38981.8,
+  "charged_jpy": 2479
+ }
+}
