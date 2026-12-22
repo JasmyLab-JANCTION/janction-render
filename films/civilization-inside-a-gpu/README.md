@@ -8,7 +8,8 @@ A CG short film of half a minute. The city on a graphics chip wakes up, computes
 turns out to be the card the city lives in.
 
 **[Watch the film](https://x.com/JANCTION_Global/status/2135367750625427693)** (29 seconds) ·
-**[How it was made](https://x.com/0xjasmy/status/2135372558874837420)** (53 seconds)
+**[How it was made](https://x.com/0xjasmy/status/2135372558874837420)** (53 seconds) ·
+**[The write-up](https://dev.to/_903a3934b362f0afe2a8/a-4k-short-film-written-by-claude-code-in-blender-the-code-the-trick-and-the-bill-510n)**
 
 Claude (Opus 5.6, in Claude Code) wrote everything in `src/` from a written brief: shapes, materials, lights, camera moves,
 finishing and sound. Nobody opened the Blender window. Nothing was imported either: no models, textures, HDRIs or sound samples.
