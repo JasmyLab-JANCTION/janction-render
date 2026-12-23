@@ -559,10 +559,9 @@ def _resolve_scene_local(c: Client, scene_path: str, scene_id: str, scene_script
             _LAST_UPLOAD.update({"assets": [x["name"] for x in up.get("assets") or []]})
         return scene_id
     if scene_script.strip():
-        up = c.upload_text("scene.py", scene_script)
+        up = c.upload_text("scene.py", scene_script, assets=list(assets or []))      # 12/23 素材の組が違えば別のシーンになる
         _log(f"uploaded inline script -> {up['scene_id']} ({up['size']} bytes)")
         if assets:
-            up = c.upload_assets(up["scene_id"], [(Path(a).name, a) for a in assets])
             _LAST_UPLOAD.update({"assets": [x["name"] for x in up.get("assets") or []]})
         return up["scene_id"]
     if scene_url.strip():

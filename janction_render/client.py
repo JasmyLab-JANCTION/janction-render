@@ -37,6 +37,13 @@ DOWNLOAD_TRIES = 3
 EDGE_UPLOAD_MB = 100
 # この大きさを超えるシーンは分けて送る（10/13）。Cloudflare の 100 MB が 10^8 バイトなら 95.4 MiB から先は 1 回では通らない
 RESUMABLE_ABOVE = 64 * 1024 * 1024
+# 素材の組が違うとき、シーンのファイルをもう 1 つ送り直す大きさの上限（12/23）。これより大きい .blend は今までどおり素材だけを置き換える
+FRESH_SCENE_MAX = 25 * 1024 * 1024
+
+
+def asset_set_digest(assets: dict[str, str]) -> str:
+    """素材の組（{名前: sha256}）の目印。受付の intake.asset_set_digest と同じ決まり（GET /v1/files/lookup の assets）。"""
+    return hashlib.sha256(json.dumps(sorted((str(n), str(s).lower()) for n, s in assets.items())).encode()).hexdigest()
 
 
 ASSET_LINK_MAX_BYTES = 128 * 1024 * 1024   # 受付の素材 1 つの上限（JR_MAX_ASSET_MB の既定値。リンクで渡しても同じ）
@@ -1031,9 +1038,10 @@ class Client:
     def me(self) -> dict[str, Any]:
         return self._req("GET", "/v1/me")
 
-    def lookup(self, sha256: str) -> Optional[dict[str, Any]]:
-        """同じ中身を送ってあれば、その scene_id（無ければ None）。"""
-        r = self.s.get(f"{self.server}/v1/files/lookup", params={"sha256": sha256}, headers=self._headers(), timeout=30)
+    def lookup(self, sha256: str, assets: Optional[dict[str, str]] = None) -> Optional[dict[str, Any]]:
+        """同じ中身を送ってあれば、その scene_id（無ければ None）。assets（{名前: sha256}）を渡すと、素材もそのとおりのシーンを先に探す。"""
+        want = {"assets": asset_set_digest(assets)} if assets else {}
+        r = self.s.get(f"{self.server}/v1/files/lookup", params={"sha256": sha256, **want}, headers=self._headers(), timeout=30)
         if r.status_code == 404:
             return None
         self._raise(r)
@@ -1081,15 +1089,7 @@ class Client:
                     raise self._too_large(f"the scene file {p.name}", p.stat().st_size, cap, "scene_url")
                 out = done.get("scene") or done
             else:
-                if progress:
-                    progress(0, p.stat().st_size)
-                with p.open("rb") as fh:
-                    r = self.s.post(f"{self.server}/v1/files", headers=self._headers(),
-                                    files={"file": (p.name, fh, "application/octet-stream")}, timeout=1800)
-                self._raise(r)
-                out = r.json()
-                if progress:
-                    progress(p.stat().st_size, p.stat().st_size)
+                out = self._post_scene(p, progress)
         else:
             upload_method = "reused_existing"
         items: list[tuple[str, Path]] = []
@@ -1154,6 +1154,22 @@ class Client:
             return int(a.get("size") or -1) == ap.stat().st_size
 
         todo = [(n, ap) for n, ap in items if not _same(n, ap)]
+        plain = [n for n, _ in todo if not (is_pro_asset(n) or is_library_asset(n) or is_splat_asset(n) or is_sound_asset(n))]
+        if reused and plain and p.stat().st_size <= FRESH_SCENE_MAX:
+            # 12/23: 同じ台本を、同じ名前で中身の違う素材と一緒に続けて・同時に送ると、1 つのシーンの素材を互いに置き換えて、別の素材で
+            # 描かれることがあった。素材の違うシーンは別に送る。前に同じ組で送ったシーンが残っていれば、それを使う
+            try:
+                found = self.lookup(digest, {n: sha256_of(ap) for n, ap in items})
+            except ClientError:
+                found = None
+            already = {a["name"]: a for a in (found or {}).get("assets") or []}
+            if found is None or not all(_same(n, ap) for n, ap in items):
+                found, reused, upload_method = self._post_scene(p, progress), False, "single_request"
+                already = {a["name"]: a for a in found.get("assets") or []}
+            note, out = out.get("asset_note"), found
+            if note:
+                out["asset_note"] = note
+            todo = [(n, ap) for n, ap in items if not _same(n, ap)]
         # 11/9: 新しい型（連番の VDB・焼いたキャッシュなど、旗 JR_PRO_ASSETS）は別に送る。受付が受けなければ外して理由を書く
         pro = [(n, ap) for n, ap in todo if is_pro_asset(n)]
         # 11/9 夜: リンクした .blend（旗 JR_LINKED_BLEND）も別に送る。受付が受けなければ外し、付け替えの組も送らない
@@ -1221,6 +1237,19 @@ class Client:
         out["upload_method"] = upload_method
         out["reused_existing"] = reused
         return out
+
+    def _post_scene(self, p: Path, progress: Optional[Callable[[int, int], None]] = None) -> dict[str, Any]:
+        """シーンのファイルを 1 回で送る（POST /v1/files）。"""
+        size = p.stat().st_size
+        if progress:
+            progress(0, size)
+        with p.open("rb") as fh:
+            r = self.s.post(f"{self.server}/v1/files", headers=self._headers(),
+                            files={"file": (p.name, fh, "application/octet-stream")}, timeout=1800)
+        self._raise(r)
+        if progress:
+            progress(size, size)
+        return r.json()
 
     def _send_library_map(self, scene_id: str, doc: dict[str, Any], already: dict[str, Any]) -> Optional[dict[str, Any]]:
         """リンクした .blend の付け替えの組（jr_libraries.json）を素材として送る（同じ中身が受付にあれば送らない）。"""
@@ -1604,8 +1633,8 @@ class Client:
         self._raise(r)
         return r.json()
 
-    def upload_text(self, name: str, text: str) -> dict[str, Any]:
-        """文字列で受け取った bpy スクリプトを、そのままシーンとして送る（ファイルを作らなくてよい）。"""
+    def upload_text(self, name: str, text: str, assets: Optional[list[str | Path]] = None) -> dict[str, Any]:
+        """文字列で受け取った bpy スクリプトを、そのままシーンとして送る（ファイルを作らなくてよい）。assets は一緒に送る素材。"""
         import tempfile
 
         if not name.lower().endswith(".py"):
@@ -1615,7 +1644,7 @@ class Client:
         with tempfile.TemporaryDirectory() as d:
             p = Path(d) / Path(name).name
             p.write_text(text, encoding="utf-8")
-            return self.upload(p, _own_file=True)
+            return self.upload(p, assets=assets, _own_file=True)
 
     def upload_url(self, url: str) -> dict[str, Any]:
         """https の URL からシーンを取り込ませる（受付が取りに行く。手元に落とさない）。/samples/… の見本や /upload のリンクに。"""

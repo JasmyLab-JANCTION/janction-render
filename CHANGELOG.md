@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.378 - 2026-12-23
+
+- Same script, new version of a file: when you send a scene again with a changed image, texture or model under the same name, it is now sent as a separate scene instead of replacing the file in the earlier one. Renders you send at the same time each keep their own files. Sending the same set again goes back to the earlier scene. Scenes over 25 MB still replace the file, as before.
+- Fixed: asking for a final again right after changing only an attached file could return the earlier render. It now starts a new one. Sending exactly the same request twice still renders once.
+
 ## 0.4.377 - 2026-12-23
 
 - Groundwork only: the MCP server that runs on your computer has the wiring for options the service does not offer yet. They are off and do not appear in the tool list. Previews, finals, prices and existing commands work as before.
