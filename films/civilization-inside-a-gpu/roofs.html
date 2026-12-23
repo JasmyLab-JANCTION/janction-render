@@ -155,12 +155,27 @@ function matrix(c, asp) {
 // ---------- the word as a small picture: one pixel for each lamp ----------
 const pen = document.createElement('canvas').getContext('2d', {willReadFrequently: true});
 const FACE = 'px "Gill Sans","Gill Sans MT","Avenir Next","Segoe UI","Hiragino Sans","Yu Gothic UI","Noto Sans CJK JP",sans-serif';
+function pieces(text) {                                                              // Japanese and Chinese have no spaces: what a new line must not cut in two
+  if (!Intl.Segmenter) return [...text];
+  const soft = s => /^[\u3041-\u309f]+$/.test(s), kata = s => /^[\u30a1-\u30fc]+$/.test(s), kanji = s => /^[\u3400-\u9fff]/.test(s || ''), runs = [], out = [];
+  const bits = [...new Intl.Segmenter('ja', {granularity: 'word'}).segment(text)].flatMap(b => b.segment.replace(/([\u30a1-\u30fc]{2,}\u30fc)(?=[\u30a1-\u30fc]{4,}$)/, '$1\n').split('\n'));   // メリー|クリスマス
+  bits.forEach((s, i) => {
+    const polite = /^[おご御]$/.test(s) && kanji(bits[i + 1]), small = soft(s) && s.length < 3 && !polite;
+    if (small && runs.at(-1)?.small) runs.at(-1).s += s; else runs.push({s, small, polite});                         // ご|ざ|い|ます is one word
+  });
+  for (const {s, polite} of runs) {                                                    // endings and particles stay with their word
+    const was = out.at(-1) || '', stem = was.length < 2 && kanji(was);
+    const fresh = polite || (soft(s) ? s.length > 3 && !stem : kata(s) && kata(was) ? s.length > 3 : s.length > 1 || kanji(s) && /[\u3041-\u30fc]$/.test(was));
+    if (!was || fresh && !/^[おご御]$/.test(was)) out.push(s); else out[out.length - 1] += s;
+  }
+  return out;
+}
 function lay(text) {                                                                  // break the words so that the letters get as large as they can
-  const parts = /\s/.test(text) ? text.split(/\s+/) : /[\u3040-\u9fff\uac00-\ud7af]/.test(text) ? [...text] : [text], glue = /\s/.test(text) ? ' ' : '';
-  let best = {size: 0}; const seen = new Map(), width = r => { if (!seen.has(r)) seen.set(r, pen.measureText(r).width); return seen.get(r); };
+  const spaced = /\s/.test(text), glue = spaced ? ' ' : '', ways = spaced ? [text.split(/\s+/)] : /[\u3040-\u9fff\uac00-\ud7af]/.test(text) ? [pieces(text), [...text]] : [[text]];
+  let parts, best = {size: 0}; const seen = new Map(), width = r => { if (!seen.has(r)) seen.set(r, pen.measureText(r).width); return seen.get(r); };
   const cuts = (n, from) => n === 1 ? [[parts.slice(from).join(glue)]] : Array.from({length: parts.length - from - n + 1}, (_, i) => cuts(n - 1, from + i + 1).map(r => [parts.slice(from, from + i + 1).join(glue), ...r])).flat();
   pen.font = '700 100' + FACE;
-  for (let n = 1; n <= Math.min(4, parts.length); n++) for (const rows of cuts(n, 0)) {
+  for (parts of ways) for (let n = 1; n <= Math.min(4, parts.length) && !(parts !== ways[0] && best.size > 22); n++) for (const rows of cuts(n, 0)) {      // cut a word only when its letters would be too small to read
     if (rows.slice(1).some(r => /^[、。，．・ー」』）〕】！？!?,.ぁぃぅぇぉっゃゅょァィゥェォッャュョ]/.test(r))) continue;
     const wide = Math.max(...rows.map(width)), gap = glue ? .92 : 1.12, size = 100 * Math.min(.88 * W * 10 / wide, .8 * D * 10 / (100 * (.72 + gap * (n - 1))));
     if (size > best.size) best = {size, rows, gap};
