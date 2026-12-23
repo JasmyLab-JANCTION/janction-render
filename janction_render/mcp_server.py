@@ -789,6 +789,10 @@ def render_preview(
     changed_since: Annotated[str, D("changed_since", "")] = "",
     auto_fix: Annotated[int, D("auto_fix", 0)] = 0,
     gltf_variant: Annotated[str, D("gltf_variant", "")] = "",
+    cameras_from: Annotated[str, D("cameras_from", "")] = "",
+    blend_package: Annotated[bool, D("blend_package", False)] = False,
+    texts: Annotated[Optional[dict[str, str]], D("texts", None)] = None,
+    team_preset: Annotated[str, D("team_preset", "")] = "",
 ) -> list[Any]:
     """Render a fast, cheap preview of a Blender scene on a JANCTION GPU and show the image. (full description on the tool)."""
     c = _client()
@@ -806,6 +810,8 @@ def render_preview(
                       **mcp_common.opt_in_values(subject_only=(True if subject_only else None),   # 11/12 旗 JR_SPLAT_SUBJECT
                                                  room=room or None,                               # 12/16 旗 JR_ROOM_PRESET
                                                  auto_fix=(int(auto_fix) if auto_fix else None),  # 11/14 旗 JR_AUTO_FIX
+                                                 cameras_from=cameras_from or None,               # 11/14 旗 JR_CAMERA_VIEWS
+                                                 texts=(dict(texts) if texts else None),          # 11/14 旗 JR_TEXT_VARS
                                                  full_turn=(True if full_turn else None),         # 11/12 旗 JR_FULL_TURN
                                                  reduce_points=(True if reduce_points else None),  # 11/12 旗 JR_SPLAT_REDUCE
                                                  ocio_config=ocio_config or None,                 # 11/12 旗 JR_CUSTOM_OCIO
@@ -815,8 +821,12 @@ def render_preview(
                                                  camera_move=camera_move or None,                 # 11/12 旗 JR_CAMERA_MOVE（空なら送らない）
                                                  camera_angle=(float(camera_angle) if camera_move and camera_angle else None),
                                                  changed_since=changed_since or None,   # 11/17 旗 JR_REGION_AUTO
-                                                 gltf_variant=gltf_variant or None))    # 12/4 旗 JR_GLTF_VARIANTS
-        j = c.submit(sid, kind="preview", **_with_preset(params, preset, "preview"))
+                                                 gltf_variant=gltf_variant or None,     # 12/4 旗 JR_GLTF_VARIANTS
+                                                 blend_package=(True if blend_package else None)))  # 11/15 旗 JR_BLEND_PACKAGE
+        # 11/15 PRO-10（旗 JR_TEAM_PRESETS、手元の env）: 既定値のままの欄は送らず、チームの決まりに埋めさせる
+        j = c.submit(sid, kind="preview", **mcp_common.with_team_preset(_with_preset(params, preset, "preview"), team_preset,
+                                                                         mcp_common.flag_on("JR_TEAM_PRESETS"),
+                                                                         mcp_common.PREVIEW_TOOL_DEFAULTS))
         _log(f"preview job {j['job_id']} submitted frames={frame_list}")
         j = _wait_unless_gated(c, j, PREVIEW_WAIT_S)
     except ClientError as exc:
@@ -955,6 +965,7 @@ def render_estimate(scene_id: Annotated[str, D("scene_id", "")] = "",
                     priority: Annotated[bool, D("priority", False)] = False,
                     gltf_variant: Annotated[str, D("gltf_variant", "")] = "",
                     complete_by: Annotated[str, D("complete_by", "")] = "",
+                    team_preset: Annotated[str, D("team_preset", "")] = "",
                     engine: Annotated[str, D("engine", "")] = "") -> str:
     """Estimate how long a render will take BEFORE starting it (no GPU time used): GPU seconds, queue wait,
     wall-clock time as a human-readable string ('about 3 minutes'), and whether it fits the free time left and
@@ -978,6 +989,8 @@ def render_estimate(scene_id: Annotated[str, D("scene_id", "")] = "",
             params["engine"] = engine    # 12/16（レシピ 09）: EEVEE で描く仕事を EEVEE で見積もる（空ならシーンのエンジン、今までどおり）
         # 11/9 settings='scene'（旗 JR_SCENE_SETTINGS）: 既定値のままの欄を外す。シーンを読んでいなければ受付が断るので、読んでからもう一度
         params = mcp_common.with_scene_settings(params, mcp_common.scene_settings_mode(settings))
+        params = mcp_common.with_team_preset(params, team_preset, mcp_common.flag_on("JR_TEAM_PRESETS"),   # 11/15 PRO-10
+                                             mcp_common.ESTIMATE_TOOL_DEFAULTS)
         if needs_info:
             _ensure_scene_info(c, scene_id)
         est = _read_scene_and_retry(c, scene_id, lambda: c.estimate(scene_id or None, **params))
@@ -1080,6 +1093,11 @@ def render_final(
     file_outputs: Annotated[bool, D("file_outputs", False)] = False,
     priority: Annotated[bool, D("priority", False)] = False,
     gltf_variant: Annotated[str, D("gltf_variant", "")] = "",
+    cameras_from: Annotated[str, D("cameras_from", "")] = "",
+    blend_package: Annotated[bool, D("blend_package", False)] = False,
+    texts: Annotated[Optional[dict[str, str]], D("texts", None)] = None,
+    team_preset: Annotated[str, D("team_preset", "")] = "",
+    reproduce: Annotated[str, D("reproduce", "")] = "",
     frame_names: Annotated[str, D("frame_names", "")] = "",
     frame_names_start: Annotated[int, D("frame_names_start", 0)] = 0,
 ) -> str:
@@ -1104,6 +1122,8 @@ def render_final(
         # 旗つきの引数（11/5、mcp_common.OPT_IN）: 物の色・前の版と比べる・合成用のパス・SNS 向けの動画。旗が OFF なら一覧に出さず、
         # 既定値（空）で呼ばれるので本文は今までと同じ
         extra.update(mcp_common.opt_in_values(colors=colors, compare_to=compare_to, passes=passes, deliver=deliver,
+                                              cameras_from=cameras_from or None,   # 11/14 旗 JR_CAMERA_VIEWS
+                                              texts=(dict(texts) if texts else None),   # 11/14 旗 JR_TEXT_VARS
                                               allow_missing=allow_missing,      # 11/9 旗 JR_PREFLIGHT_BLOCK_FINAL（False なら送らない）
                                               exr_depth=exr_depth, exr_codec=exr_codec,     # 11/9 旗 JR_PRO_EXR（空なら送らない）
                                               subject_only=(True if subject_only else None),       # 11/12 旗 JR_SPLAT_SUBJECT
@@ -1124,6 +1144,8 @@ def render_final(
                                               file_outputs=(True if file_outputs else None),     # 11/12 旗 JR_FILE_OUTPUTS
                                               priority=(True if priority else None),             # 11/28 旗 JR_PRIORITY（優先レーン）
                                               gltf_variant=gltf_variant or None,                 # 12/4 旗 JR_GLTF_VARIANTS
+                                              blend_package=(True if blend_package else None),  # 11/15 旗 JR_BLEND_PACKAGE
+                                              reproduce=reproduce or None,                      # 11/14 旗 JR_REPRO_PACKAGE
                                               frame_names=frame_names or None,                   # 12/7 旗 JR_FRAME_NAMES（空なら送らない）
                                               frame_names_start=(int(frame_names_start) if frame_names and frame_names_start else None)))
         params = dict(frame_start=frame_start, frame_end=frame_end,
@@ -1134,6 +1156,8 @@ def render_final(
                       **mcp_common.auto_samples_body(auto_samples, probe_frame),     # 11/5 旗 JR_AUTO_SAMPLES
                       **mcp_common.final_test_body(test, test_frames))     # 11/9 旗 JR_FINAL_TEST（空なら何も足さない）
         params = mcp_common.with_scene_settings(_with_preset(params, preset, "final"), mode)   # 11/9 既定値のままの欄はシーンの値に
+        params = mcp_common.with_team_preset(params, team_preset, mcp_common.flag_on("JR_TEAM_PRESETS"),   # 11/15 PRO-10
+                                             mcp_common.TEAM_FINAL_TOOL_DEFAULTS)
         if not params.get("idempotency_key"):
             # 時間切れのあとの呼び直しで 2 本描かない（10/13、mcp_common.auto_idempotency_key）
             params["idempotency_key"] = mcp_common.auto_idempotency_key(

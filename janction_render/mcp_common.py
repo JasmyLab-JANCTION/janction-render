@@ -17,6 +17,26 @@ from .decision_words import SMALLER_IS_USERS_CHOICE
 
 PURPOSE_PRESETS = ("product", "turntable", "animation")
 FINAL_TOOL_DEFAULTS = {"width": 1920, "height": 1080, "samples": 128, "output": "auto"}
+# 11/15 v2 PRO-10 チームの決まり（受付の旗 JR_TEAM_PRESETS）: 道具の既定値。どれも受付の既定と同じ値
+TEAM_FINAL_TOOL_DEFAULTS = {**FINAL_TOOL_DEFAULTS, "fps": 24}
+PREVIEW_TOOL_DEFAULTS = {"width": 1280, "height": 720, "samples": 16}
+ESTIMATE_TOOL_DEFAULTS = {"width": 1920, "height": 1080, "samples": 128}
+
+
+def with_team_preset(body: dict[str, Any], team_preset: str, on: bool, defaults: dict[str, Any]) -> dict[str, Any]:
+    """チームの決まり（11/15、PRO-10）: 旗が開いていれば、道具の既定値のままの欄を本文から外す。道具は渡されなかった欄も既定値
+    （1920x1080・128 サンプル…）で送るので、外さないと workspace の決まりが固定した欄を「変えた」と断られる。外した欄は、決まりが
+    あれば決まりが、無ければ受付の既定（同じ値）が埋めるので、決まりの無いアカウントの絵は今までと同じ。team_preset は名指しの決まり。
+    旗が OFF なら本文はそのまま。"""
+    if not on:
+        return body
+    out = dict(body)
+    for k, d in defaults.items():
+        if out.get(k) == d:
+            out[k] = None
+    if team_preset:
+        out["team_preset"] = team_preset
+    return out
 
 
 # 11/12 スキャン向けのプリセット（受付の旗 JR_SCAN_PRESET、jobs.PRESET_DEFAULTS の scan）。道具の側は名前を受付へ通すだけで、
@@ -888,8 +908,18 @@ OPT_IN: tuple[tuple[str, str, str, str], ...] = (
     # 12/16 部屋に置いた商品の部屋の種類（受付の旗 JR_ROOM_PRESET、server/room.py）。道具の説明には足さない（引数の説明だけ）
     ("JR_ROOM_PRESET", "render_preview", "room", ""),
     ("JR_ROOM_PRESET", "render_final", "room", ""),
+    # 11/14 v2 REV-05 記録したカメラの条件で描き直す（受付の旗 JR_CAMERA_VIEWS、server/camera_views.py）
+    ("JR_CAMERA_VIEWS", "render_preview", "cameras_from", ""),
+    ("JR_CAMERA_VIEWS", "render_final", "cameras_from", ""),
     # 11/14 v2 AGT-04 上限つきの自動の直し（受付の旗 JR_AUTO_FIX、server/auto_fix.py）。試し描きだけ
     ("JR_AUTO_FIX", "render_preview", "auto_fix", ""),
+    # 11/14 v2 REV-07 文字の差し替え（受付の旗 JR_TEXT_VARS、server/text_vars.py）
+    ("JR_TEXT_VARS", "render_preview", "texts", ""),
+    ("JR_TEXT_VARS", "render_final", "texts", ""),
+    # 11/15 v2 PRO-10 チームの決まりを名指しする（受付の旗 JR_TEAM_PRESETS。既定の決まりは名指ししなくても効く）
+    ("JR_TEAM_PRESETS", "render_preview", "team_preset", ""),
+    ("JR_TEAM_PRESETS", "render_final", "team_preset", ""),
+    ("JR_TEAM_PRESETS", "render_estimate", "team_preset", ""),
     ("JR_SPLAT_SUBJECT", "render_final", "subject_only", ""),
     # 11/12 大きなスキャンを減らして描く（受付の旗 JR_SPLAT_REDUCE、server/splat.py）
     ("JR_SPLAT_REDUCE", "render_preview", "reduce_points", ""),
@@ -907,6 +937,9 @@ OPT_IN: tuple[tuple[str, str, str, str], ...] = (
     ("JR_SPLIT_STILL", "render_final", "split", ""),
     # 11/12 合成の File Output ノードの出力を持ち帰る（受付の旗 JR_FILE_OUTPUTS）。道具の説明には足さない（引数の説明だけ）
     ("JR_FILE_OUTPUTS", "render_final", "file_outputs", ""),
+    # 11/15 v2 SCN-08 描く準備をした場面を .blend でも返す（受付の旗 JR_BLEND_PACKAGE）。道具の説明には足さない（引数の説明だけ）
+    ("JR_BLEND_PACKAGE", "render_preview", "blend_package", ""),
+    ("JR_BLEND_PACKAGE", "render_final", "blend_package", ""),
     # 11/28 優先レーン（受付の旗 JR_PRIORITY、server/priority.py）。道具の説明には足さない（引数の説明だけ）
     ("JR_PRIORITY", "render_final", "priority", ""),
     ("JR_PRIORITY", "render_estimate", "priority", ""),
@@ -936,6 +969,8 @@ OPT_IN: tuple[tuple[str, str, str, str], ...] = (
     ("JR_DELIVER_URL", "render_final", "upload_url", ""),
     # 11/13 v2 BIZ-02 見積もりの ID（受付の旗 JR_ESTIMATE_ID、server/estimate_ids.py）。道具の説明には足さない（引数の説明だけ）
     ("JR_ESTIMATE_ID", "render_final", "estimate_id", ""),
+    # 11/14 v2 PRJ-06 同じ条件で描き直す（受付の旗 JR_REPRO_PACKAGE。仕上げの道具だけ: 試し描きの道具から仕上げが始まらないように）
+    ("JR_REPRO_PACKAGE", "render_final", "reproduce", ""),
     # 12/7 連番の名前と置き場所（受付の旗 JR_FRAME_NAMES、janction_render/frame_names.py）。道具の説明には足さない（引数の説明だけ）
     ("JR_FRAME_NAMES", "render_final", "frame_names", ""),
     ("JR_FRAME_NAMES", "render_final", "frame_names_start", ""),
@@ -954,6 +989,9 @@ OPT_IN_PARAM_DOCS: dict[str, str] = {
                      "variations[] entry may set its own gltf_variant to compare colourways side by side in one sheet. Leave "
                      "empty for the default."),
     "compare_to": "job_id of an earlier final of this key: when this render finishes, compare.mp4 shows before / after side by side.",
+    "blend_package": ("True: also return the scene as it was rendered (camera, lights, world, settings; images packed in) as "
+                      "scene_package.blend, checked by opening it in a clean Blender (reply: blend_package with verdict). Give it to "
+                      "the user to edit in Blender. Splats are inside as point clouds; web splat viewers are only for looking."),
     "passes": ("Render passes for compositing (Cycles, final only): 'depth', 'mist', 'normal', 'diffuse', 'glossy', 'emission', "
                "'ao', 'shadow_catcher', 'crypto_object', 'crypto_material'; each frame becomes one multilayer EXR."),
     "deliver": ("Extra videos for social posts from an animation: 'x' (fits X's limits), 'vertical' (1080x1920), 'square' "
@@ -985,6 +1023,16 @@ OPT_IN_PARAM_DOCS: dict[str, str] = {
                     "Leave frames out. The reply's final_estimate is the time and price of every frame at full quality."),
     "full_turn": ("True with orbit=True (or preset='turntable'): preview the whole turn as up to 24 small frames in one sheet "
                   "(labelled in degrees) instead of 4 angles; leave frames out. Preview only."),
+    "cameras_from": ("job_id of an earlier render with cameras: render with the camera settings recorded there (position, "
+                     "direction, focal length, sensor, shift), even if the scene's cameras changed; leave cameras empty to use the "
+                     "same cameras. Renders with cameras return camera_views (settings, margins, cut-off objects)."),
+    "texts": ("{text object name: new text} (up to 16): change the words on Text objects for this render (another language, "
+              "product name, price) without editing the scene. The reply's texts / texts_notes name characters the font does not "
+              "have, text running out of its box or the picture, the font file used and text objects left as they were."),
+    "team_preset": ("The name of a team preset of the user's workspace (GET /v1/presets lists them): fills the settings you "
+                    "leave out, keeps the preset's fixed fields (a different value is refused with preset_fixed) and caps max_yen "
+                    "(preset_cap). The workspace's default preset applies without naming it. Not the same as preset (product, "
+                    "turntable, animation)."),
     "auto_fix": ("1-3: when the preview check says fix and suggests settings (fix_params), the service starts that many follow-up "
                  "previews with them by itself and stops when the check is ok, the score does not improve or a preview would be "
                  "charged; it never starts a final. Follow the reply's auto_fix.next_job with render_status. 0 = off."),
@@ -1009,6 +1057,8 @@ OPT_IN_PARAM_DOCS: dict[str, str] = {
     "ocio_config": ("Relative name of an OCIO config you sent in assets (with its LUT files in the same folders), e.g. "
                     "'ocio/config.ocio': Blender renders with that color management (its view transforms, looks and color "
                     "spaces). Use the same value for the preview and the final."),
+    "reproduce": ("job_id of an earlier finished render: render it again with the same scene, settings, Blender version and noise "
+                  "seed, and compare every frame with the original (reply: reproduction, PSNR against a 40 dB tolerance)."),
     "priority": ("final only: True renders ahead of other paid finals on a GPU it does not share with other jobs, at a higher price "
                  "per GPU-second (render_estimate with priority=True shows it); free credit is not used. Ask the user before using it."),
     "complete_by": ("final only: when the user needs the render, as an ISO 8601 time with a time zone (e.g. "

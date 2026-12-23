@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.377 - 2026-12-23
+
+- Groundwork only: the MCP server that runs on your computer has the wiring for options the service does not offer yet. They are off and do not appear in the tool list. Previews, finals, prices and existing commands work as before.
+
 ## 0.4.376 - 2026-12-23
 
 - A lock on materials (`--lock materials` in the CLI, `lock` in the MCP tools) now notices when a texture or logo file was replaced under the same file name. Before, only the name was compared, so a new picture with the old name passed as unchanged. It works when the approved render (`--lock-base`) was made after this update.
