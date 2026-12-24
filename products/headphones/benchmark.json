@@ -126,6 +126,71 @@
   "gpu_seconds": 113.23,
   "charged_jpy": 0
  },
+ "thrown_away": {
+  "first_round": {
+   "what": "the four stills and the four 10-frame tests of the model before its last corrections",
+   "jobs": [
+    {
+     "job_id": "j_9054480ef3a34682",
+     "gpu_seconds": 20.43,
+     "charged_jpy": 2
+    },
+    {
+     "job_id": "j_b4ec842c4bec4b43",
+     "gpu_seconds": 31.65,
+     "charged_jpy": 4
+    },
+    {
+     "job_id": "j_20a832608ccf4922",
+     "gpu_seconds": 32.68,
+     "charged_jpy": 2
+    },
+    {
+     "job_id": "j_c8f6a2af5ca7445b",
+     "gpu_seconds": 35.24,
+     "charged_jpy": 2
+    },
+    {
+     "job_id": "j_dd1933ea2dc644a1",
+     "gpu_seconds": 30.31,
+     "charged_jpy": 4
+    }
+   ],
+   "gpu_seconds": 150.31,
+   "charged_jpy": 14
+  },
+  "clay_versions_and_checks_of_render_all": {
+   "jobs": [
+    {
+     "job_id": "j_ef75da14866d44fb",
+     "gpu_seconds": 8.0,
+     "charged_jpy": 1
+    },
+    {
+     "job_id": "j_f972969f5d004012",
+     "gpu_seconds": 7.97,
+     "charged_jpy": 1
+    },
+    {
+     "job_id": "j_2942cf8e915349e6",
+     "gpu_seconds": 9.97,
+     "charged_jpy": 1
+    },
+    {
+     "job_id": "j_7f48f45a500247df",
+     "gpu_seconds": 11.05,
+     "charged_jpy": 2
+    }
+   ],
+   "gpu_seconds": 36.98,
+   "charged_jpy": 5
+  }
+ },
+ "everything_for_this_piece": {
+  "what": "the stills, the clay picture, the tests, the four videos and what was thrown away; the previews were free",
+  "gpu_seconds": 2268.73,
+  "charged_jpy": 173
+ },
  "note": "gpu_seconds is GPU time as the service recorded it; time on a GPU shared with other renders is divided between them, so the charge can be lower than gpu_seconds x 0.1 JPY",
  "assets": "none: every shape, material and light is made by scene.py",
  "not_measured": [

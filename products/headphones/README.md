@@ -50,6 +50,10 @@ four were done 8 min 28 s after they were sent. They reuse the frames of the 10-
 view), and the numbers here are for the other frames. The stills, the tests and the four videos together took 2,075
 GPU-seconds and 153 JPY.
 
+That leaves out what was thrown away: a first round of the stills and the tests, made before the last corrections to the model
+(150 GPU-seconds, 14 JPY), and two other versions of the clay picture and two checks of `render_all.py` (37 GPU-seconds, 5 JPY).
+With those and the clay picture, the whole piece came to 2,269 GPU-seconds and 173 JPY.
+
 Before the finals there were 14 previews, 113 GPU-seconds, all inside the free daily preview time. The AI model's own usage and
 the time spent on edits were not measured. The service's own record of each job, the tests included, is in
 [benchmark.json](benchmark.json). Time on a GPU shared with other renders varies from run to run, and so does the charge. Prices
