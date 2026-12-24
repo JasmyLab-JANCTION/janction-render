@@ -5,7 +5,7 @@
 Four stills, plus a 360-degree turn and an exploded view, each in landscape and vertical. One script builds the headphones, the
 lights and the cameras. No model, image or font file is needed.
 
-Claude (Opus 5.6, in Claude Code) wrote the scene. Every frame was rendered with Cycles on [JANCTION Render](https://render.janction.jp).
+Claude (Opus 5.6, in Claude Code) wrote the scene. Every frame was rendered with Cycles on [JANCTION Render](https://render.janction.jp/?utm_source=github&utm_campaign=headphones).
 
 | | |
 |---|---|
@@ -53,7 +53,7 @@ GPU-seconds and 153 JPY.
 Before the finals there were 14 previews, 113 GPU-seconds, all inside the free daily preview time. The AI model's own usage and
 the time spent on edits were not measured. The service's own record of each job, the tests included, is in
 [benchmark.json](benchmark.json). Time on a GPU shared with other renders varies from run to run, and so does the charge. Prices
-can change: https://render.janction.jp/pricing
+can change: [render.janction.jp/pricing](https://render.janction.jp/pricing?utm_source=github&utm_campaign=headphones)
 
 ## What is in the scene
 
