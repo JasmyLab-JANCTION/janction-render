@@ -73,6 +73,38 @@ can change: [render.janction.jp/pricing](https://render.janction.jp/pricing?utm_
 |---|---|
 | ![Exploded view](stills/exploded.webp) | ![The same frame in grey clay](stills/clay.webp) |
 
+## The same headphones at Christmas
+
+| | |
+|---|---|
+| ![The headphones with a red bow on a stand in the snow, with presents and a tree of lights](stills/christmas_hero.webp) | ![The exploded view on a snowy night](stills/christmas_open.webp) |
+| ![Detail of the ear cups in front of the tree](stills/christmas_detail.webp) | ![The exploded view, all in snow](stills/christmas_snow.webp) |
+
+`christmas_tail.py` runs after `scene.py`. The headphones keep their shape and their materials and get a red bow; the set, the light and
+the cameras are new. Claude wrote this part as code too: the snow, the stand, the presents, the baubles, the fir and the lights.
+
+```shell
+python render_all.py xmas-stills      # four 1080p stills
+python render_all.py xmas-turn --yes  # the headphones turn once, 1920x1080
+```
+
+`xmas-turn-tall`, `xmas-open`, `xmas-open-tall` and `xmas-snow` are the other sets.
+
+| | GPU time | Charged |
+|---|---|---|
+| Four stills, 1920x1080, 256 samples | 33.51 s | 3 JPY |
+| The exploded view in snow, 1920x1080, 256 samples | 6.92 s | 1 JPY |
+| 360 degrees, 1920x1080, 120 frames | 651.82 s | 44 JPY |
+| 360 degrees, 1080x1920, 120 frames | 703.10 s | 43 JPY |
+| Exploded view, 1920x1080, 144 frames | 555.28 s | 38 JPY |
+| Exploded view, 1080x1920, 144 frames | 545.92 s | 40 JPY |
+| The 10-frame tests of the four videos | 205.96 s | 15 JPY |
+| 22 previews | 101.66 s | 22 JPY |
+| A check of `render_all.py xmas-snow` | 6.32 s | 1 JPY |
+
+That is everything rendered for the Christmas version: 2,810 GPU-seconds and 207 JPY. The free daily preview time was already used up
+that day, so the previews were charged. The videos reuse the 10 frames of their tests.
+
 ## Licence
 
 MIT. The letters L and R use Blender's own font.

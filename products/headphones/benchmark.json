@@ -204,5 +204,89 @@
   "difference_from_the_first_render": "at most 1 of 255 per channel, mean 0.0000",
   "charged_jpy": 2
  },
- "finals_note": "the four videos were submitted together and rendered one after another, so each time from submit to done includes the wait for the ones before it; gpu_seconds and charged_jpy cover the frames that were not already rendered by the 10-frame tests"
+ "finals_note": "the four videos were submitted together and rendered one after another, so each time from submit to done includes the wait for the ones before it; gpu_seconds and charged_jpy cover the frames that were not already rendered by the 10-frame tests",
+ "christmas": {
+  "file": "christmas_tail.py",
+  "measured_on": "2026-12-24",
+  "stills": {
+   "job_id": "j_4419aeaed14649bd",
+   "gpu_seconds": 33.51,
+   "charged_jpy": 3,
+   "output": "4 PNG, 1920x1080, 256 samples"
+  },
+  "snow": {
+   "job_id": "j_0c8e29fcaf5947ef",
+   "gpu_seconds": 6.92,
+   "charged_jpy": 1,
+   "output": "1 PNG, 1920x1080, 256 samples"
+  },
+  "tests_of_10_frames": {
+   "turn": {
+    "job_id": "j_c9f6f23d51dc4461",
+    "gpu_seconds": 48.1,
+    "charged_jpy": 5
+   },
+   "turn_tall": {
+    "job_id": "j_aff9447f04f8443e",
+    "gpu_seconds": 69.3,
+    "charged_jpy": 4
+   },
+   "open": {
+    "job_id": "j_dd1c9a3c36594d34",
+    "gpu_seconds": 46.55,
+    "charged_jpy": 3
+   },
+   "open_tall": {
+    "job_id": "j_36f99403cef14a21",
+    "gpu_seconds": 42.01,
+    "charged_jpy": 3
+   }
+  },
+  "finals": {
+   "turn": {
+    "job_id": "j_eb95d6a9cfa04775",
+    "gpu_seconds": 651.82,
+    "charged_jpy": 44,
+    "output": "MP4, 1920x1080, 24 fps, 120 frames, 128 samples",
+    "frames_reused_from_the_tests": 10
+   },
+   "turn_tall": {
+    "job_id": "j_39341af4e1fb4eb1",
+    "gpu_seconds": 703.1,
+    "charged_jpy": 43,
+    "output": "MP4, 1080x1920, 24 fps, 120 frames, 128 samples",
+    "frames_reused_from_the_tests": 10
+   },
+   "open": {
+    "job_id": "j_44c13d2b029c4239",
+    "gpu_seconds": 555.28,
+    "charged_jpy": 38,
+    "output": "MP4, 1920x1080, 24 fps, 144 frames, 128 samples",
+    "frames_reused_from_the_tests": 10
+   },
+   "open_tall": {
+    "job_id": "j_9f5acb5739e64cb4",
+    "gpu_seconds": 545.92,
+    "charged_jpy": 40,
+    "output": "MP4, 1080x1920, 24 fps, 144 frames, 128 samples",
+    "frames_reused_from_the_tests": 10
+   }
+  },
+  "previews": {
+   "count": 22,
+   "gpu_seconds": 101.66,
+   "charged_jpy": 22
+  },
+  "check_of_render_all": {
+   "job_id": "j_e0f62eb668884f7c",
+   "gpu_seconds": 6.32,
+   "charged_jpy": 1,
+   "what": "xmas-snow, with render_all.py",
+   "difference_from_the_first_render": "at most 1 of 255 per channel"
+  },
+  "everything": {
+   "gpu_seconds": 2810.49,
+   "charged_jpy": 207
+  }
+ }
 }
