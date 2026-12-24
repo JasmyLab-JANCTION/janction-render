@@ -338,7 +338,7 @@ def scene_info_reply(j: dict[str, Any], assets_param: str) -> dict[str, Any]:
     if j.get("warnings"):
         info["blender_warnings"] = j["warnings"]
     if info.get("missing_files"):
-        info["note"] = (f"missing_files will render pink/black; send them with {assets_param} (kept next to the scene), "
+        info["note"] = (f"missing_files will render pink/black; send them with {assets_param} (a .blend finds them by file name), "
                         "pack them into the .blend (File > External Data > Pack) or fix the paths")
         if any(str(m).lower().endswith(".blend") for m in info["missing_files"]):
             # 11/9: 受付は .blend を素材として受けない。リンクした .blend は送るのではなく、Blender で取り込んでから保存する
@@ -940,6 +940,8 @@ OPT_IN: tuple[tuple[str, str, str, str], ...] = (
     # 11/15 v2 SCN-08 描く準備をした場面を .blend でも返す（受付の旗 JR_BLEND_PACKAGE）。道具の説明には足さない（引数の説明だけ）
     ("JR_BLEND_PACKAGE", "render_preview", "blend_package", ""),
     ("JR_BLEND_PACKAGE", "render_final", "blend_package", ""),
+    # 12/24 v2 PRO-09 .blend と一緒に USD・FBX・Alembic・glTF でも返す（受付の旗 JR_SCENE_EXCHANGE）。REST の本文だけだったのを引数にも
+    ("JR_SCENE_EXCHANGE", "render_final", "exchange", ""),
     # 11/28 優先レーン（受付の旗 JR_PRIORITY、server/priority.py）。道具の説明には足さない（引数の説明だけ）
     ("JR_PRIORITY", "render_final", "priority", ""),
     ("JR_PRIORITY", "render_estimate", "priority", ""),
@@ -990,8 +992,11 @@ OPT_IN_PARAM_DOCS: dict[str, str] = {
                      "empty for the default."),
     "compare_to": "job_id of an earlier final of this key: when this render finishes, compare.mp4 shows before / after side by side.",
     "blend_package": ("True: also return the scene as it was rendered (camera, lights, world, settings; images packed in) as "
-                      "scene_package.blend, checked by opening it in a clean Blender (reply: blend_package with verdict). Give it to "
-                      "the user to edit in Blender. Splats are inside as point clouds; web splat viewers are only for looking."),
+                      "scene_package.blend, checked by opening it in a clean Blender (reply: blend_package with verdict). The user can "
+                      "open and edit it in Blender. Splats are inside as point clouds; web splat viewers are only for looking."),
+    "exchange": ("With output='blend' only: also return the scene for other 3D apps as 'usd' (one .usdz with its textures), 'fbx', "
+                 "'abc' (Alembic) and/or 'glb' (glTF), with its animation over the scene's frame range. Each file is read back in a "
+                 "clean Blender and compared; the reply's exchange section says what differs and what was left out."),
     "passes": ("Render passes for compositing (Cycles, final only): 'depth', 'mist', 'normal', 'diffuse', 'glossy', 'emission', "
                "'ao', 'shadow_catcher', 'crypto_object', 'crypto_material'; each frame becomes one multilayer EXR."),
     "deliver": ("Extra videos for social posts from an animation: 'x' (fits X's limits), 'vertical' (1080x1920), 'square' "
@@ -1519,11 +1524,11 @@ def comments_reply(out: dict[str, Any]) -> dict[str, Any]:
         out["next"] = head + "this render is not finished yet; comments and review links work once it is done (check render_status)"
     elif out.get("kind") == "preview":
         # 12/21 評価: プレビューは compare_to の基準にできない（400）。仕上げてから、その仕上げを基準に作り直す
-        out["next"] = head + ("this is a preview: a new version cannot follow it. To act on comments: edit the scene and call "
-                              "render_final (ask the user first, it is charged); then make the review link on that final render, "
+        out["next"] = head + ("this is a preview: a new version cannot follow it. If the user wants the changes: edit the scene and "
+                              "call render_final (ask the user first, it is charged); then make the review link on that final render, "
                               "and later versions with compare_to=<that final job id> appear on the same link")
     else:
-        out["next"] = head + ("To act on comments: edit the scene and call render_final with compare_to='" + str(jid) + "' and the "
+        out["next"] = head + ("If the user wants a new version: edit the scene and call render_final with compare_to='" + str(jid) + "' and the "
                               "same size; ask the user first (it is charged). The review link then shows the new version, with "
                               "the earlier one and its comments")
     return out

@@ -153,6 +153,9 @@ def wait_made_after(c: Any, j: dict[str, Any], seconds: float = 60.0, pause: flo
     return j
 
 
+_WITH_BLEND = ("scene_exchange.", "exchange_report.json")     # output='blend' に exchange を付けたときの USD などと、照らし合わせ
+
+
 def select_artifacts(artifacts: list[dict[str, Any]], only: Optional[str] = None) -> list[dict[str, Any]]:
     """成果物の絞り込み: all / mp4（output.mp4 だけ）/ frames（PNG のコマだけ）/ sheet（4 コマ並べだけ）/ output（mp4 か sheet）。"""
     o = (only or "all").strip().lower()
@@ -169,13 +172,15 @@ def select_artifacts(artifacts: list[dict[str, Any]], only: Optional[str] = None
     if o == "sheet":
         return [a for a in artifacts if a["name"] == "sheet.png"]
     if o == "blend":
-        return [a for a in artifacts if a["name"] == "scene.blend"]
+        # 12/24: 仕上げと一緒に返す場面（scene_package.blend）と、.blend に付ける USD などもここで選ぶ（前は頼んでも選ばれなかった）
+        return [a for a in artifacts if a["name"] in ("scene.blend", "scene_package.blend") or a["name"].startswith(_WITH_BLEND)]
     if o == "glb":
         return [a for a in artifacts if a["name"] == "optimized.glb"]      # 12/18 output='web_glb'
     if o == "output":
         picked = [a for a in artifacts if a["name"] in ("output.mp4", "output.webm", "output.mov", "sheet.png", "scene.blend",
-                                                        "optimized.glb")]
-        return picked or [a for a in artifacts if _FRAME_NAME_RE.match(a["name"])][:1]
+                                                        "optimized.glb") or a["name"].startswith(_WITH_BLEND)]
+        return ((picked or [a for a in artifacts if _FRAME_NAME_RE.match(a["name"])][:1])
+                + [a for a in artifacts if a["name"] == "scene_package.blend"])
     raise ValueError("only must be one of: " + ", ".join(ONLY_CHOICES))
 
 
@@ -761,27 +766,35 @@ def parse_frames(spec: str, default: int = 1, count: int = 4) -> list[int]:
     """試し描きのコマの指定を配列にする。
 
     '1,8,16,24' → そのまま／'1-24' → 両端を含む count コマを等間隔で／'12' → [12]／'' → [default]
+    AI が配列や範囲の記号のまま送る '[1, 8, 16]'・'1..24' も同じ意味に読む。ほかの書き方は、使える形を書いた ValueError
+    （12/24: int() の誤りがリモートの道具で「内部の誤り・しばらくして再試行」になり、同じ指定が送り直され続けた）。
     """
-    s = (spec or "").strip()
+    s = re.sub(r"[\[\]()\"']", "", spec or "").replace("..", "-").replace("\u2013", "-").strip()
     if not s:
         return [int(default)]
+    forms = f"frames must be one frame ('12'), up to {count} frames ('1,8,16,24') or a range ('1-24'); got {str(spec)[:60]!r}"
+
+    def num(x: str) -> int:
+        if not re.fullmatch(r"\s*\d{1,9}\s*", x):
+            raise ValueError(forms)
+        return int(x)
+
     if "," in s:
-        vals = [int(x) for x in s.split(",") if x.strip()]
+        vals = [num(x) for x in s.split(",") if x.strip()]
     elif "-" in s:
-        a, b = s.split("-", 1)
-        a, b = int(a), int(b)
+        a, b = map(num, s.split("-", 1))
         if b < a:
             raise ValueError("frames: end must be >= start")
         n = min(count, b - a + 1)
         vals = [a + round(i * (b - a) / (n - 1)) for i in range(n)] if n > 1 else [a]
     else:
-        vals = [int(s)]
+        vals = [num(s)]
     out: list[int] = []
     for v in vals:
-        if v < 0:
-            raise ValueError("frames must be >= 0")
         if v not in out:
             out.append(v)
+    if not out:
+        raise ValueError(forms)
     return out
 
 

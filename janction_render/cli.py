@@ -430,6 +430,16 @@ def _job_id(s: str) -> str:
     return s
 
 
+EXCHANGE_FORMATS = ("usd", "fbx", "abc", "glb")
+
+
+def _exchange_list(s: str) -> list[str]:
+    got = [x.strip().lower() for x in s.split(",") if x.strip()]
+    if not got or any(x not in EXCHANGE_FORMATS for x in got):
+        raise argparse.ArgumentTypeError("give one or more of " + ", ".join(EXCHANGE_FORMATS) + ", e.g. usd,fbx")
+    return [f for f in EXCHANGE_FORMATS if f in got]
+
+
 TEXTS_HELP = ("text object name -> new text for this render only, e.g. '{\"Title\": \"Hello\"}' (up to 16); the result says "
               "which glyphs the font lacks and which text runs out of its box")
 TEAM_PRESET_HELP = "a team preset of your workspace: fills the options you leave out and keeps the preset's fixed ones"
@@ -444,6 +454,9 @@ def _train_args(s: argparse.ArgumentParser, final: bool) -> None:
                    help="also return the scene as it was rendered as scene_package.blend (opens in Blender, images packed in)")
     if not final:
         return
+    s.add_argument("--exchange", type=_exchange_list, default=None, metavar="FORMATS",
+                   help="with --output blend: also write the scene for other 3D apps, e.g. usd,fbx,abc,glb (textures and animation "
+                        "included where the format has them); each file is read back and compared (exchange_report.json)")
     s.add_argument("--reproduce", type=_job_id, default=None, metavar="JOB_ID",
                    help="render an earlier finished render again with the same scene, settings, Blender and noise seed, then "
                         "compare every frame with it")
@@ -458,6 +471,10 @@ def _train_options(args: argparse.Namespace) -> dict[str, Any]:
             out[k] = getattr(args, k)
     if getattr(args, "blend_package", False):
         out["blend_package"] = True
+    if getattr(args, "exchange", None):
+        if (getattr(args, "output", None) or "") != "blend":
+            raise SystemExit("--exchange goes with --output blend (the scene is saved, nothing is rendered)")
+        out["exchange"] = args.exchange
     tol = getattr(args, "reproduce_tolerance_db", None)
     if tol is not None:
         if not getattr(args, "reproduce", None):
@@ -466,6 +483,14 @@ def _train_options(args: argparse.Namespace) -> dict[str, Any]:
             raise SystemExit("--reproduce-tolerance-db must be between 20 and 80")
         out["reproduce_tolerance_db"] = tol
     return out
+
+
+def _say_not_offered(j: dict[str, Any], args: argparse.Namespace) -> None:
+    """12/24 受付がまだ出していない頼みは黙って読まれない。付いてこないことを、待つ前に言う。"""
+    if getattr(args, "exchange", None) and not ((j.get("params") or {}).get("task_params") or {}).get("exchange"):
+        print("note: this server does not write USD, FBX, Alembic or glTF files yet; only scene.blend comes back", file=sys.stderr)
+    if getattr(args, "blend_package", False) and "blend_package" not in j:
+        print("note: this server does not return scene_package.blend yet; the render itself is not affected", file=sys.stderr)
 
 
 def _colors_json(s: str) -> dict[str, Any]:
@@ -688,6 +713,7 @@ def cmd_preview(c: Client, args: argparse.Namespace) -> int:
     extra.update(_scene_options(args))                    # 11/25 シーンの選択・固定
     j = c.submit(sid, kind="preview", frames=frames, camera=args.camera, width=w, height=h,
                  samples=args.samples, engine=args.engine, max_yen=args.max_yen, **extra)
+    _say_not_offered(j, args)
     print(f"job {j['job_id']} queued: {what} (estimate ~{j['estimate']['seconds']}s)", file=sys.stderr)
     j = c.wait(j["job_id"], timeout=args.timeout, on_progress=_progress)
     if j["status"] != "done":
@@ -865,6 +891,8 @@ def _test_then_full(c: Client, sid: str, args: argparse.Namespace, params: dict[
         tparams["idempotency_key"] = f"{params['idempotency_key']}:test"
     tj = _with_scene_read(c, sid, args, lambda: c.submit(sid, kind="final", **tparams))
     print(f"test job {tj['job_id']} queued", file=sys.stderr)
+    if getattr(args, "scene_settings", False):
+        _say_scene_settings(tj)              # 12/23 シーンの値は試しの前に見せる（全体は同じ値。下の cmd_render では言わない）
     tj = c.wait(tj["job_id"], timeout=args.timeout, on_progress=_progress)
     ft = tj.get("final_test") or {}
     _say_test(ft)
@@ -902,6 +930,7 @@ def cmd_render(c: Client, args: argparse.Namespace) -> int:
     if _test_mode(args) and (args.output or "") in ("blend", "web_glb"):
         print(f"--test is for rendered frames; --output {args.output} renders nothing", file=sys.stderr)
         return 2
+    _train_options(args)                    # 12/24 組み合わせの断り（--exchange など）は、大きいシーンを送る前に
     sid = _scene(c, args)
     scene = bool(getattr(args, "scene_settings", False))
     mp = _move_preset_options(args)
@@ -949,7 +978,9 @@ def cmd_render(c: Client, args: argparse.Namespace) -> int:
         j = _with_scene_read(c, sid, args, lambda: c.submit(sid, kind="final", **params))
     if j.get("idempotent_replayed"):
         print(f"job {j['job_id']} was already submitted with this idempotency key (nothing new queued or charged)", file=sys.stderr)
-    if scene:
+    _say_not_offered(j, args)
+    if scene and not test:
+        # 12/23 --test の後の全体は、受付が試しで決めた値を 1 つずつ書いて送るので、同じ値なのに「依頼で上書きした」と出ていた
         _say_scene_settings(j)
     if scene or mp:                          # 11/16 カメラの動き・プリセットはコマを受付が決める
         fs, fe = j.get("frame_start"), j.get("frame_end")

@@ -44,6 +44,7 @@ from janction_render.brief import brief as _brief, estimate_brief, final_body_af
 from janction_render.client import Client, ClientError, parse_frames
 from janction_render.client import check_local_files, safe_name  # 11/10 監査
 from janction_render.client import still_making, wait_made_after  # 12/15 夜 描き終えた後に作る物
+from janction_render.client import select_artifacts  # 12/24 動画と一緒に頼んだ .blend も受け取る
 from janction_render import desktop_notify, mcp_common, prompts as _prompts, tooldocs
 
 PREVIEW_WAIT_S = 240.0
@@ -1099,6 +1100,7 @@ def render_final(
     reproduce: Annotated[str, D("reproduce", "")] = "",
     frame_names: Annotated[str, D("frame_names", "")] = "",
     frame_names_start: Annotated[int, D("frame_names_start", 0)] = 0,
+    exchange: Annotated[Optional[list[str]], D("exchange", None)] = None,
 ) -> str:
     """Render the final frames (or a video) of a Blender scene on JANCTION GPUs. (full description on the tool)."""
     c = _client()
@@ -1145,6 +1147,7 @@ def render_final(
                                               gltf_variant=gltf_variant or None,                 # 12/4 旗 JR_GLTF_VARIANTS
                                               blend_package=(True if blend_package else None),  # 11/15 旗 JR_BLEND_PACKAGE
                                               reproduce=reproduce or None,                      # 11/14 旗 JR_REPRO_PACKAGE
+                                              exchange=(list(exchange) if exchange else None),  # 12/24 旗 JR_SCENE_EXCHANGE
                                               frame_names=frame_names or None,                   # 12/7 旗 JR_FRAME_NAMES（空なら送らない）
                                               frame_names_start=(int(frame_names_start) if frame_names and frame_names_start else None)))
         params = dict(frame_start=frame_start, frame_end=frame_end,
@@ -1322,11 +1325,15 @@ def render_download(job_id: Annotated[str, Field(description=P["job_id"])],
             return _j(b)
         out = Path(out_dir) if out_dir else _out_root() / safe_name(job_id)
         mode = (only or "auto").strip().lower()
+        want: list[str] = []
         if mode == "auto":
             # 11/9: 終わった動画の仕上げは動画だけを先に（300 MB のコマを落とし終わるまで「できた」が言えない形にしない）
             mode = "mp4" if (j["status"] == "done" and j.get("kind") == "final" and _video_output(j)) else "all"
+            if mode == "mp4" and any(a["name"] == "scene_package.blend" for a in j["artifacts"]):
+                # 12/24: blend_package を頼んだ仕上げは、動画と一緒にその .blend も（前は「ほかのファイルが 1 つ」とだけ返した）
+                want = [a["name"] for a in select_artifacts(j["artifacts"], "mp4")] + ["scene_package.blend"]
         with _job_lock(job_id):
-            paths = c.download(job_id, out, only=mode)
+            paths = c.download(job_id, out, only=want or mode)
     except (ClientError, ValueError) as exc:
         return _j(_fail(exc))
     b = _brief(j)

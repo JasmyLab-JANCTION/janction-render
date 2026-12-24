@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.380 - 2026-12-24
+
+- Fixed: when the files of a project added up to 256 MB or more, the .blend export (`--output blend`) came back without the images you had sent. They are now packed inside the file, as they already were for smaller projects.
+- The note about image files that were not found now looks at the scene as it will be rendered. It no longer names the scene's own sky when you render with another environment, or unused pictures when the video editor only holds sound.
+- The MCP server that runs on your computer: the final it suggests after a preview now keeps every setting of that preview. A hidden backdrop, a changed light strength or a chosen scene could get lost before.
+- A note from the scene check that is only something to look at no longer tells your AI to fix it and preview again.
+- Frames for a preview can also be written as `[1, 8, 16]` or `1..24`. Anything that cannot be read gets an answer with the forms that work.
+- The CLI has a new option, `--exchange`, for a .blend export that also returns files for other 3D apps. The service does not offer it yet; until it does, the CLI says so and you get the .blend as before.
+
 ## 0.4.378 - 2026-12-23
 
 - Same script, new version of a file: when you send a scene again with a changed image, texture or model under the same name, it is now sent as a separate scene instead of replacing the file in the earlier one. Renders you send at the same time each keep their own files. Sending the same set again goes back to the earlier scene. Scenes over 25 MB still replace the file, as before.

@@ -436,8 +436,10 @@ def critic_next(critic: dict[str, Any] | None) -> str:
     first = (fixes or [i for i in issues if i.get("severity") == "check"] or [None])[0]
     if not first:
         return ""
-    head = "The critic found a problem a final render would keep" if fixes else "The critic flagged something to check"
-    return f"{head}: {first.get('message')}. Fix: {first.get('fix')}. Apply it and preview again before any final render. "
+    if not fixes:        # 12/23: 注意だけのときも「直して、もう一度試し描き」と言い、出来ていた絵を直しに行かせていた
+        return f"The critic flagged something to check: {first.get('message')}. Only if that is not intended: {first.get('fix')}. "
+    return (f"The critic found a problem a final render would keep: {first.get('message')}. Fix: {first.get('fix')}. "
+            "Apply it and preview again before any final render. ")
 
 
 PREVIEW_MAX_W, PREVIEW_MAX_H = 1280, 720
@@ -564,8 +566,9 @@ def preview_presentation(j: dict[str, Any], fu: dict[str, Any] | None, image_url
     body = final_body_after_preview(j) or {}
     actions: list[dict[str, Any]] = []
     if fe:
-        args = {k: body[k] for k in ("scene_id", "preset", "frame_start", "frame_end", "width", "height", "samples", "camera", "cameras",
-                                     "environment", "orbit", "engine", "blender", "transparent", "colors") if body.get(k) not in (None, "")}
+        # 試し描きの設定を全部渡す（リモートの confirm_with と同じ）。12/23 まで項目を選んで写していて、隠した背景・光の強さ・
+        # 回り方・描くシーンの名前が落ち、勧めた仕上げが試し描きと違う絵になった
+        args = {k: v for k, v in body.items() if k != "kind" and v not in (None, "")}
         do = f"Render the final in full quality ({fe.get('what')}, {fe.get('size')})"
         extra: dict[str, Any] = {}
         if p.get("variations"):
@@ -937,6 +940,13 @@ def brief(j: dict[str, Any]) -> dict[str, Any]:
             # 時間切れのとき台本が何行目にいて物がいくつできていたか（10/28）。source_line は利用者の台本の文
             out["partial_at"] = {k: inf["partial_at"][k] for k in ("line", "objects", "source_line", "source_context")
                                  if k in inf["partial_at"]}
+    ex = inf.get("exchange")
+    if isinstance(ex, dict):
+        # 12/24 .blend と一緒に返す USD・FBX・Alembic・glTF（受付の旗 JR_SCENE_EXCHANGE）: 形式ごとに、読み直して同じだったか・違う所・
+        # この場面の物で入っていない物・書けなかった理由。前は info にしか無く、AI が「USD もできました」とだけ言えた
+        out["exchange"] = {"formats": [{k: r[k] for k in ("format", "file", "status", "differences", "left_out", "why") if r.get(k)}
+                                       for r in ex.get("formats") or [] if isinstance(r, dict)],
+                           **({"note": ex["note"]} if ex.get("note") else {})}
     if j.get("failure"):
         # 失敗の中身（10/20）: 前は error の 1 文だけで、時間切れの単位・上限・案（feasibility の alternatives）が AI に届かなかった。
         # evidence は Blender の出力（利用者が書ける）なので載せない

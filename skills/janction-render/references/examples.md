@@ -20,7 +20,7 @@ preview time; ask before any render whose estimate says `cost.free: false`.
 ## 3D models (GLB, glTF, FBX, USD, OBJ)
 
 - "Make product shots of this GLB" -> `render_preview(scene_url=<glb>, orbit=True, environment="studio")` shows four angles;
-  final: `render_final(scene_id, orbit=True, cameras=...)` or four frames of the orbit.
+  final: `render_final(scene_id, preset="product")`, four PNGs on a plain backdrop.
 - "360-degree turntable video of this model" -> `render_preview(scene_url=<model>, orbit=True)`, then
   `render_final(scene_id, orbit=True, orbit_frames=48, output="mp4")` after the estimate and the user's yes.
 - "Transparent background" -> `transparent=True` with `output="png"` (MP4 cannot keep alpha; use `webm`).

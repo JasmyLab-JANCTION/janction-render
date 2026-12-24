@@ -29,6 +29,18 @@
   ul.warn { margin: 4px 0 0 18px; padding: 0; font-size: 12px; color: var(--warn); }
   .err { color: var(--bad); white-space: pre-wrap; font-size: 12px; }
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+  /* 12/24 ChatGPT のほか（Claude など。html.std）: 文字・線・角・書体はホストの物を使い、明暗もホストに合わせる */
+  html.std { --fg: var(--color-text-primary, light-dark(#141413, #faf9f5)); --muted: var(--color-text-tertiary, light-dark(#73726c, #9c9a92)); --line: var(--color-border-tertiary, light-dark(#1f1e1d26, #dedcd126)); --edge: var(--color-border-secondary, light-dark(#1f1e1d4d, #dedcd14d)); --accent: light-dark(#1f3a8a, #8ab4f8); --ok: var(--color-text-success, light-dark(#265b19, #7ab948)); --warn: var(--color-text-warning, light-dark(#5a4815, #d1a041)); --bad: var(--color-text-danger, light-dark(#7f2c28, #ee8884)); --r: var(--border-radius-md, 8px); }
+  html.std, html.std body { font-family: var(--font-sans, system-ui, -apple-system, "Segoe UI", sans-serif); }
+  html.std img.sheet, html.std video { width: 100%; box-sizing: border-box; margin: 10px 0 0; border-radius: var(--r); }
+  html.std .skel { aspect-ratio: 16 / 9; margin: 10px 0 0; border-radius: var(--r); background: var(--line); }
+  html.std .row, html.std .grid { margin-top: 10px; }
+  html.std .cap { margin-top: 6px; }
+  html.std button { min-height: 36px; border-radius: var(--r); border-color: var(--edge); color: var(--fg); }
+  html.std button.primary { background: var(--accent); border-color: var(--accent); color: light-dark(#ffffff, #141413); }
+  html.std summary { padding: 6px 0; width: max-content; }
+  html.std ul.warn { color: var(--muted); }
+  @media (pointer: coarse) { html.std button { min-height: 44px; } html.std summary { padding: 13px 12px 13px 0; } }
 </style>
 </head>
 <body>
@@ -72,9 +84,105 @@ function progressOf(job) {
   return { done, total, pct: total ? Math.round(100 * done / total) : 0 };
 }
 
+// 12/24: 返事のリンク（/dl/<token>）には拡張子が無いので、動画かどうかはファイルの名前（job.output、例 output.mp4）で決める。リンクだけを
+// 見ていたので、仕上がった動画が会話の中で再生されず、ボタンも「Open image」と出ていた。ChatGPT は掲載の見た目を変えない（リンクだけを見る）
+function outputIs(job, out, types) {
+  const re = new RegExp("\\.(" + types + ")(\\?|$)", "i");
+  return re.test(out) || (!inChatGPT() && re.test(String(job.output || "")));
+}
+
 function isCompare(job) {
   const w = job?.warnings || [];
   return w.some(x => String(x).startsWith("compare:"));
+}
+
+// 12/24 Claude の一覧の決まり（会話の中の画面の手引き）に合わせた見え方: 明るい色と暗い色の両方・色と書体はホストの物・押せる物は
+// 2 つまで（残りは More の中）・指で押せる大きさ。ChatGPT の中（window.openai がある）では、審査を通った見え方のまま変えない
+const inChatGPT = () => Boolean(window.openai);
+let host = {};
+function applyHost(ctx) {
+  if (inChatGPT()) return;
+  host = { ...host, ...(ctx || {}) };
+  const el = document.documentElement;
+  el.classList.add("std");
+  if (host.theme === "light" || host.theme === "dark") el.style.colorScheme = host.theme;
+  for (const [k, v] of Object.entries(host.styles?.variables || {})) if (/^--[\w-]+$/.test(k) && typeof v === "string") el.style.setProperty(k, v);
+}
+
+// 「2026-12-31T06:08:23Z (2026-12-31 15:08 JST)」→ 見ている人の時刻で「Dec 31, 3:08 PM」
+function localTime(s) {
+  const d = new Date(String(s || "").split(" ")[0]);
+  if (isNaN(d)) return "";
+  const f = { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" };
+  try { return d.toLocaleString(host.locale || "en", { ...f, timeZone: host.timeZone || undefined }); } catch (e) { return d.toLocaleString("en", f); }
+}
+
+const VARIANT = /^Render the final: variant ([A-Z]) \((.+?)\): (.+)$/;
+const FINAL = /^Render the final: (.+)$/;
+const tailOf = a => [a.time, a.price].filter(Boolean).join(" · ");
+const sayText = a => `${a.do}${tailOf(a) ? ` (${tailOf(a)})` : ""}.`;
+
+function shortCard(job, status, pillClass, kind) {
+  const done = status === "done", waiting = status === "queued" || status === "running", preview = job.kind === "preview";
+  const eta = job.eta?.human || job.estimate?.human;
+  const out = webLink(job.output_url);
+  const frame = webLink((Object.entries(job.links || {}).find(([n]) => n.startsWith("frame_")) || [])[1]);
+  const isVideo = outputIs(job, out, "mp4|webm|mov");
+  const frames = Array.isArray(job.frames) ? job.frames.join(", ") : String(job.frames || "");
+  const facts = [frames && `${/^\d+$/.test(frames) ? "frame" : "frames"} ${frames}`, waiting ? "" : eta];
+  if (done && job.expires_at && localTime(job.expires_at)) facts.push(`files kept until ${localTime(job.expires_at)}`);
+  let html = `<div class="head"><span class="kind">${esc(kind)}</span><span class="pill ${pillClass}">${esc(status || "ready")}</span>` +
+    facts.filter(Boolean).map(f => `<span class="muted">${esc(f)}</span>`).join("") + `</div>`;
+  if (waiting) {
+    const p = progressOf(job);
+    if (p) html += `<div class="bar"><i style="width:${p.pct}%"></i></div>`;
+    const line = [p && `${p.done}/${p.total} frames`, eta].filter(Boolean).join(" · ");
+    if (line) html += `<div class="muted">${esc(line)}</div>`;
+  }
+  if (status === "failed" && job.error) html += `<div class="err">${esc(String(job.error).slice(0, 400))}</div>`;
+  if (done && out && isVideo) html += `<video controls playsinline src="${esc(out)}"></video>`;
+  else if (state.image) html += `<img class="sheet" src="${esc(state.image)}" alt="render">`;
+  else if (done && out && outputIs(job, out, "png|jpe?g|gif|webp")) html += `<img class="sheet" src="${esc(out)}" alt="render">`;
+
+  // 選ぶ絵（4 つの光・色違い）は、選ぶボタンを絵の下に並べる
+  const acts = (Array.isArray(job.next_actions) ? job.next_actions : []).filter(a => a && a.do && !(isCompare(job) && a.tool === "render_final"));
+  const variants = done && preview ? acts.filter(a => VARIANT.test(a.do)) : [];
+  let picks = "";
+  if (done && isCompare(job)) picks = PRESETS.map(p => `<button data-preset="${p}">${p}</button>`).join("");
+  else if (variants.length > 1) picks = variants.map(a => { const m = VARIANT.exec(a.do); return `<button data-say="${esc(sayText(a))}">${esc(m[1])} · ${esc(m[2])}</button>`; }).join("");
+  if (picks) html += `<div class="muted cap">Pick one for the final render:</div><div class="grid">${picks}</div>`;
+  if (picks && variants.length && new Set(variants.map(tailOf)).size === 1 && tailOf(variants[0])) html += `<div class="muted cap">each: ${esc(tailOf(variants[0]))}</div>`;
+
+  const list = [];   // 大事な順。先の 2 つだけを出す
+  const act = a => `<button data-say="${esc(sayText(a))}">${esc(a.do)}${tailOf(a) ? `<br><span class="muted">${esc(tailOf(a))}</span>` : ""}</button>`;
+  const open = done && (out || frame) ? `<button data-open="${esc(out || frame)}">Open ${isVideo ? "video" : "image"}</button>` : "";
+  const rest = picks && variants.length ? acts.filter(a => !variants.includes(a)) : acts;
+  let caption = "";
+  if (waiting) list.push(`<button data-act="refresh">Refresh</button>`);
+  if (done && preview && !picks) {
+    const first = rest[0];
+    if (first) {
+      const m = FINAL.exec(first.do);
+      list.push(`<button data-say="${esc(sayText(first))}">${esc(m ? "Render the final" : first.do)}</button>`);
+      caption = [m && m[1], tailOf(first)].filter(Boolean).join(" · ");
+    } else list.push(`<button data-say="This preview looks right. Please ask me about frames, resolution and samples, then render the final.">Looks good, go final</button>`);
+    list.push(open, ...rest.slice(1).map(act));
+    if (!first) list.push(`<button data-say="Please adjust the scene and preview again.">Needs changes</button>`);
+  } else list.push(open);
+  if (done && out) list.push(`<button data-open="${esc(out + (out.includes("?") ? "&" : "?") + "download=1")}">Save</button>`);
+  if (done && preview && picks) list.push(...rest.map(act));
+  if (done && out && frame) list.push(`<button data-open="${esc(frame)}">Open first frame</button>`);
+  const shown = list.filter(Boolean), top = shown.slice(0, 2), more = shown.slice(2);
+  if (top.length && !picks) top[0] = top[0].replace("<button ", `<button class="primary" `);
+  if (top.length) html += `<div class="row">${top.join("")}</div>`;
+  if (caption) html += `<div class="muted cap">${esc(caption)}</div>`;
+  const notes = (job.warnings || []).filter(w => !String(w).startsWith("compare:"));
+  if (job.gpu_seconds) notes.unshift(`${job.gpu_seconds} GPU seconds`);
+  if (more.length || notes.length) {
+    html += `<details><summary>More</summary>${more.length ? `<div class="row">${more.join("")}</div>` : ""}` +
+      (notes.length ? `<ul class="warn">${notes.map(w => `<li>${esc(w)}</li>`).join("")}</ul>` : "") + `</details>`;
+  }
+  return html;
 }
 
 function render() {
@@ -87,6 +195,7 @@ function render() {
   const status = job.status || "";
   const pillClass = status === "done" ? "done" : (status === "failed" || status === "canceled") ? "bad" : "run";
   const kind = job.kind === "preview" ? "Preview" : job.kind === "final" ? "Final render" : job.kind === "info" ? "Scene info" : "Render";
+  if (!inChatGPT()) { root.innerHTML = shortCard(job, status, pillClass, kind); wire(); return; }
   let html = `<div class="head"><span class="kind">${esc(kind)}</span><span class="pill ${pillClass}">${esc(status || "ready")}</span>`;
   if (job.frames) html += `<span class="muted">frames ${esc(job.frames)}</span>`;
   if (job.gpu_seconds) html += `<span class="muted">${esc(job.gpu_seconds)} GPU s</span>`;
@@ -103,9 +212,10 @@ function render() {
   if (state.image) html += `<img class="sheet" src="${esc(state.image)}" alt="render preview">`;
   const out = webLink(job.output_url);
   const links = job.links || {};
-  if (status === "done" && out && /\.(mp4|webm|mov)(\?|$)/.test(out)) {
+  const isVideo = outputIs(job, out, "mp4|webm|mov");
+  if (status === "done" && out && isVideo) {
     html += `<video controls playsinline src="${esc(out)}"></video>`;
-  } else if (status === "done" && out && /\.(gif|webp)(\?|$)/.test(out)) {
+  } else if (status === "done" && out && outputIs(job, out, "gif|webp")) {
     html += `<img class="sheet" src="${esc(out)}" alt="animation">`;
   }
   if (status === "done" && isCompare(job)) {
@@ -114,7 +224,7 @@ function render() {
   }
   html += `<div class="row">`;
   if (status === "queued" || status === "running") html += `<button data-act="refresh">Refresh</button>`;
-  if (status === "done" && out) html += `<button class="primary" data-open="${esc(out)}">Open ${/\.(mp4|webm|mov)/.test(out) ? "video" : "image"}</button>`;
+  if (status === "done" && out) html += `<button class="primary" data-open="${esc(out)}">Open ${isVideo ? "video" : "image"}</button>`;
   // 10/12（Codex で試した人の感想）: 保存の道と、次の一手の時間と値段をボタンに
   if (status === "done" && out) html += `<button data-open="${esc(out + (out.includes("?") ? "&" : "?") + "download=1")}">Save</button>`;
   const frameLinks = Object.entries(links).filter(([n]) => n.startsWith("frame_"));
@@ -136,6 +246,10 @@ function render() {
   if (warns.length) html += `<details><summary>${warns.length} note${warns.length > 1 ? "s" : ""} from Blender</summary><ul class="warn">${warns.map(w => `<li>${esc(w)}</li>`).join("")}</ul></details>`;
   if (job.expires_at) html += `<div class="muted">files kept until ${esc(job.expires_at)}</div>`;
   root.innerHTML = html;
+  wire();
+}
+
+function wire() {
   root.querySelectorAll("button[data-open]").forEach(b => b.addEventListener("click", () => { const u = webLink(b.dataset.open); if (u) app.openLink({ url: u }); }));
   root.querySelectorAll("button[data-say]").forEach(b => b.addEventListener("click", () => say(b.dataset.say, b)));
   // 描き直しても送信の状態を保つ（送った後に状態の更新でボタンが戻ると、押し直しで重なる）
@@ -225,10 +339,15 @@ app.ontoolresult = (result) => {
   state.job = parsed.job; state.image = parsed.image; state.polls = 0;
   render();
 };
-app.ontoolinput = () => { root.innerHTML = '<span class="muted">Rendering on JANCTION…</span>'; };
+app.ontoolinput = () => {
+  const draws = ["render_preview", "render_final"].includes(app.getHostContext?.()?.toolInfo?.tool?.name);
+  root.innerHTML = '<span class="muted">Rendering on JANCTION…</span>' + (draws && !inChatGPT() ? '<div class="skel"></div>' : "");
+};
+app.onhostcontextchanged = applyHost;
 
 await app.connect();
 const ctx = app.getHostContext?.();
+applyHost(ctx);
 state.toolName = ctx?.toolInfo?.tool?.name || "";
 </script>
 </body>

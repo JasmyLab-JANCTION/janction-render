@@ -35,6 +35,8 @@ Prompt, Blender script, GPU time and price for every one: **[JANCTION AI 3D Reci
 
 A whole short film made this way, 648 CG frames in 4K, with all its code and the measured GPU time and price: **[CIVILIZATION INSIDE A GPU](https://github.com/JasmyLab-JANCTION/janction-render/tree/main/films/civilization-inside-a-gpu)**.
 
+One product, from stills to a 360-degree turn and an exploded view, all from one script: **[Headphones](https://github.com/JasmyLab-JANCTION/janction-render/tree/main/products/headphones)**.
+
 <!-- terms:pricing_pointer_en -->
 For current pricing, free credits, and usage limits, always refer to https://render.janction.jp/pricing and https://render.janction.jp/facts.json. Pricing and limits may change over time.
 <!-- /terms:pricing_pointer_en -->

@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "janction-render",
-  "version": "0.4.378",
+  "version": "0.4.380",
   "description": "Render Blender scenes and 3D models (GLB, FBX, USD, OBJ, STL) on cloud GPUs from your AI app: product shots, 360-degree turntables, animations and stills, with a preview and a critic first. No local GPU or Blender; no sign-up. The remote MCP connector plus a workflow skill.",
   "author": {
     "name": "JasmyLab Inc.",
@@ -100,7 +100,7 @@
         "commerce_description": "The plugin does not sell goods, services or GPU time, does not process payments and does not link to a purchase page. When a job needs more GPU time than the account has, the tool says so and suggests a smaller render; nothing is offered or purchased inside the plugin."
       },
       "publication": {
-        "release_notes": "0.4.258: options for creators on the existing tools (no new tool, 13 tools as before). render_preview: variations (2-8 looks of one frame in one labelled sheet). render_final: colors, compare_to (before/after video against an earlier final), deliver (X, vertical and square versions of an animation), passes (multilayer EXR, Cycles) and output='prores4444', auto_samples / probe_frame (finals of 100 frames or more). render_estimate: variations, auto_samples, probe_frame. Every final carries a delivery check (report.json, report_sheet.png) made without GPU time. Preview replies suggest the options that fit in next_actions. EEVEE renders on the GPU again."
+        "release_notes": "0.4.380: one example in the workflow skill now asks for the product preset (four studio shots on a plain backdrop). Nothing else in the package changed since 0.4.379: the same tools, sign-in, listing text and starter prompts."
       }
     }
   }
