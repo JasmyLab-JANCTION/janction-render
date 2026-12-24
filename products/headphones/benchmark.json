@@ -1,0 +1,143 @@
+{
+ "work": "headphones",
+ "title": "Headphones: every picture a product page needs, from one model",
+ "measured_on": "2026-12-24",
+ "measured_with": "JANCTION Render (https://render.janction.jp), the public service, a prepaid key",
+ "gpu": "NVIDIA RTX PRO 6000 Blackwell",
+ "blender": "5.0 (the service's default)",
+ "engine": "CYCLES",
+ "scene": {
+  "objects": 105,
+  "triangles": 247878,
+  "file": "scene.py"
+ },
+ "stills": {
+  "job_id": "j_0a99b9abb16f495b",
+  "output": "4 PNG, 1920x1080, 256 samples",
+  "gpu_seconds": 26.26,
+  "seconds_from_submit_to_done": 16,
+  "charged_jpy": 2,
+  "delivery_check": "deliverable"
+ },
+ "clay": {
+  "job_id": "j_724ad05ba68544b7",
+  "output": "1 PNG, 1920x1080, 256 samples",
+  "gpu_seconds": 5.97,
+  "seconds_from_submit_to_done": 7,
+  "charged_jpy": 1,
+  "delivery_check": "deliverable"
+ },
+ "tests_of_10_frames": {
+  "turn": [
+   {
+    "job_id": "j_c978a9cfb1224f93",
+    "gpu_seconds": 43.63,
+    "charged_jpy": 2
+   },
+   {
+    "job_id": "j_473ca3b306a5489c",
+    "gpu_seconds": 69.9,
+    "charged_jpy": 6,
+    "note": "the same frames again, started by render_all.py while other renders shared the GPU"
+   }
+  ],
+  "turn-tall": {
+   "job_id": "j_c7236577fd7b4358",
+   "gpu_seconds": 38.88,
+   "charged_jpy": 4
+  },
+  "open": [
+   {
+    "job_id": "j_0c359a3413fa4397",
+    "frames": "201-210",
+    "gpu_seconds": 38.39,
+    "charged_jpy": 2
+   },
+   {
+    "job_id": "j_4506eb2c61c94276",
+    "frames": "262-271",
+    "gpu_seconds": 47.56,
+    "charged_jpy": 2
+   }
+  ],
+  "open-tall": [
+   {
+    "job_id": "j_83572b0d7b2f40d8",
+    "frames": "201-210",
+    "gpu_seconds": 39.2,
+    "charged_jpy": 2
+   },
+   {
+    "job_id": "j_d8ef338c3b0e4327",
+    "frames": "262-271",
+    "gpu_seconds": 46.92,
+    "charged_jpy": 2
+   }
+  ]
+ },
+ "finals": {
+  "turn": {
+   "job_id": "j_a2b8d12d923b41bc",
+   "output": "MP4, 1920x1080, 24 fps, 120 frames, 128 samples",
+   "file": "videos/turn_1920x1080.mp4",
+   "frames": "1-120",
+   "frames_reused_from_the_tests": 10,
+   "gpu_seconds": 452.98,
+   "seconds_from_submit_to_done": 143,
+   "charged_jpy": 32,
+   "delivery_check": "deliverable"
+  },
+  "turn-tall": {
+   "job_id": "j_571d7474cb0c4361",
+   "output": "MP4, 1080x1920, 24 fps, 120 frames, 128 samples",
+   "file": "videos/turn_1080x1920.mp4",
+   "frames": "1-120",
+   "frames_reused_from_the_tests": 10,
+   "gpu_seconds": 440.37,
+   "seconds_from_submit_to_done": 282,
+   "charged_jpy": 33,
+   "delivery_check": "deliverable"
+  },
+  "open": {
+   "job_id": "j_7cd897f9aecf4fa3",
+   "output": "MP4, 1920x1080, 24 fps, 144 frames, 128 samples",
+   "file": "videos/open_1920x1080.mp4",
+   "frames": "201-344",
+   "frames_reused_from_the_tests": 20,
+   "gpu_seconds": 422.78,
+   "seconds_from_submit_to_done": 401,
+   "charged_jpy": 36,
+   "delivery_check": "deliverable"
+  },
+  "open-tall": {
+   "job_id": "j_259b65d22d224015",
+   "output": "MP4, 1080x1920, 24 fps, 144 frames, 128 samples",
+   "file": "videos/open_1080x1920.mp4",
+   "frames": "201-344",
+   "frames_reused_from_the_tests": 20,
+   "gpu_seconds": 408.6,
+   "seconds_from_submit_to_done": 508,
+   "charged_jpy": 30,
+   "delivery_check": "deliverable"
+  }
+ },
+ "previews_before_the_finals": {
+  "count": 14,
+  "gpu_seconds": 113.23,
+  "charged_jpy": 0
+ },
+ "note": "gpu_seconds is GPU time as the service recorded it; time on a GPU shared with other renders is divided between them, so the charge can be lower than gpu_seconds x 0.1 JPY",
+ "assets": "none: every shape, material and light is made by scene.py",
+ "not_measured": [
+  "the AI model's own usage",
+  "the time spent on edits"
+ ],
+ "reproduced": {
+  "what": "the clay picture, with render_all.py",
+  "environment": "a separate Python 3.12 environment with janction-render 0.4.365 from PyPI",
+  "job_id": "j_7f48f45a500247df",
+  "difference_from_the_first_render": "at most 1 of 255 per channel, mean 0.0000",
+  "charged_jpy": 2
+ },
+ "finals_note": "the four videos were submitted together and rendered one after another, so each time from submit to done includes the wait for the ones before it; gpu_seconds and charged_jpy cover the frames that were not already rendered by the 10-frame tests"
+}
