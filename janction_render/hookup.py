@@ -174,7 +174,8 @@ def clients(server: Optional[str] = None, home: Optional[Path] = None,
         out.append({"key": key, "label": label, "kind": "json", "found": cfg.parent.exists(), "path": cfg, "top": top,
                     "entry": entry, "show": f"{cfg}: \"{top}\": {{\"{NAME}\": {json.dumps(entry)}}}"})
     for key, label, how in (
-        ("claude-app", "Claude.ai / Claude Desktop", f"Plugins (older menu: Customize > Connectors) > Add custom connector > {url}"),
+        ("claude-app", "Claude.ai / Claude Desktop", "Plugins (older menu: Customize > Connectors) > search \"JANCTION Render\" > Connect "
+                                                    "(https://claude.ai/directory/connectors/janction-render)"),
         ("chatgpt", "ChatGPT", "Plugins > search \"JANCTION Render\" > Install plugin "
                                 f"(https://chatgpt.com/plugins/plugin_asdk_app_6abd560972048191aa42f2cbb1980bd9)"),
         ("grok", "Grok", f"Connectors > New Connector > Custom > {url}"),

@@ -192,6 +192,13 @@ def with_scene_settings(body: dict[str, Any], mode: str) -> dict[str, Any]:
     return out
 
 
+def same_frame(body: dict[str, Any]) -> dict[str, Any]:
+    """cameras_from（12/24、旗 JR_CAMERA_VIEWS）の仕上げ: コマが道具の既定値のままなら本文から外し、受付が前の仕事と同じコマにする。"""
+    if not body.get("cameras_from") or body.get("frame_start") != 1 or body.get("frame_end") not in (None, 1):
+        return body
+    return {**body, "frame_start": None, "frame_end": None}
+
+
 # ------------------------------------------------------------------ 最終の経路での試し描き（11/9、旗 JR_FINAL_TEST、既定 OFF）
 
 FINAL_TEST_DOC = ("Animations: 'contiguous' renders only test_frames frames from frame_start (default 10) and 'spread' only the "
@@ -1029,8 +1036,9 @@ OPT_IN_PARAM_DOCS: dict[str, str] = {
     "full_turn": ("True with orbit=True (or preset='turntable'): preview the whole turn as up to 24 small frames in one sheet "
                   "(labelled in degrees) instead of 4 angles; leave frames out. Preview only."),
     "cameras_from": ("job_id of an earlier render with cameras: render with the camera settings recorded there (position, "
-                     "direction, focal length, sensor, shift), even if the scene's cameras changed; leave cameras empty to use the "
-                     "same cameras. Renders with cameras return camera_views (settings, margins, cut-off objects)."),
+                     "direction, focal length, sensor, shift, focus), even if the scene's cameras changed; without cameras and "
+                     "frames, the same cameras at the same frame. Renders with cameras return camera_views (what was checked for "
+                     "each camera, the subject, margins, cut-off objects)."),
     "texts": ("{text object name: new text} (up to 16): change the words on Text objects for this render (another language, "
               "product name, price) without editing the scene. The reply's texts / texts_notes name characters the font does not "
               "have, text running out of its box or the picture, the font file used and text objects left as they were."),

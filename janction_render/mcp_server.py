@@ -798,7 +798,7 @@ def render_preview(
     c = _client()
     try:
         preset = _preset_of(preset)
-        frame_list = parse_frames(frames) if (frames or not (orbit or preset or draft_video or camera_move)) else None
+        frame_list = parse_frames(frames) if (frames or not (orbit or preset or draft_video or camera_move or cameras_from)) else None
         sid = _resolve_scene(c, scene_path, scene_id, scene_script, assets, scene_url=scene_url)
         if (preset == "animation" or draft_video) and frame_list is None:
             _ensure_scene_info(c, sid)       # 11/12 draft_video もシーンのコマ範囲が要る
@@ -1157,6 +1157,7 @@ def render_final(
                       **_job_params(environment, environment_strength, environment_visible, blender, engine=engine), **extra,
                       **mcp_common.auto_samples_body(auto_samples, probe_frame),     # 11/5 旗 JR_AUTO_SAMPLES
                       **mcp_common.final_test_body(test, test_frames))     # 11/9 旗 JR_FINAL_TEST（空なら何も足さない）
+        params = mcp_common.same_frame(params)      # 12/24 cameras_from: コマが既定値のままなら、前の仕事と同じコマ
         params = mcp_common.with_scene_settings(_with_preset(params, preset, "final"), mode)   # 11/9 既定値のままの欄はシーンの値に
         params = mcp_common.with_team_preset(params, team_preset, mcp_common.flag_on("JR_TEAM_PRESETS"),   # 11/15 PRO-10
                                              mcp_common.TEAM_FINAL_TOOL_DEFAULTS)

@@ -258,6 +258,8 @@ def final_body_after_preview(j: dict[str, Any], scene_range: list[int] | tuple[i
     if p.get("cameras"):
         body["cameras"] = list(p["cameras"])
         body["frame_start"] = int(p.get("cameras_frame") or 1)
+        if p.get("cameras_from"):
+            body["cameras_from"] = p["cameras_from"]      # 12/24 記録した条件に戻して試し描きしたら、仕上げも同じ条件で
     elif p.get("variations"):
         # 見比べ（11/5）: 1 コマ。通りごとの光・カメラ・色は variations[].render_final（ここは時間と値段を見るための共通の形）
         body["frame_start"] = body["frame_end"] = int(p.get("variations_frame") or 1)
@@ -829,10 +831,11 @@ RETRY_FIELDS = ("retry_of", "retried_as", "frames_failed")
 LICENSE_ITEMS_KEPT = 20
 
 
-# カメラごとの条件と切れ（旗 JR_CAMERA_VIEWS、列車 3ec8f1d1 のカメラの分）: 知らせ（camera_views_notes）と、カメラを写した元の仕事
-# （cameras_from）はそのまま。カメラごとの一覧（camera_views）は、切れ・後ろ・余白・安全かだけを下で渡す（レンズと行列は GET /v1/jobs/{id}）
+# カメラごとの条件と構図（旗 JR_CAMERA_VIEWS、列車 3ec8f1d1 のカメラの分）: 知らせ（camera_views_notes）と、カメラを写した元の仕事
+# （cameras_from）はそのまま。カメラごとの一覧（camera_views）は、何を見たか（framing）・主役・切れ・余白だけを下で渡す
+# （レンズと行列は GET /v1/jobs/{id}）
 CAMERA_FIELDS = ("camera_views_notes", "cameras_from")
-CAMERA_VIEW_KEPT = ("name", "safe", "cut", "behind", "fills", "margin", "restored")
+CAMERA_VIEW_KEPT = ("name", "framing", "subject", "safe", "cut", "margin", "restored")
 CAMERA_VIEWS_KEPT = 24
 
 
@@ -1030,6 +1033,11 @@ def brief(j: dict[str, Any]) -> dict[str, Any]:
                          # fix_params（道具の引数で直る分）・fix_code（台本に足す行）は 10/14 UX-07 から。無い問題は欄ごと省く
                          "issues": [{k: i[k] for k in ("code", "severity", "message", "fix", "fix_params", "fix_code") if k in i}
                                     for i in (c.get("issues") or [])][:6]}
+        if out.get("camera_views_notes"):
+            said = {i.get("message") for i in out["critic"]["issues"]}     # 12/24 批評で言った知らせは、2 回言わない
+            out["camera_views_notes"] = [n for n in out["camera_views_notes"] if n not in said]
+            if not out["camera_views_notes"]:
+                del out["camera_views_notes"]
     if j.get("cost"):
         c = j["cost"]
         out["cost"] = ("free" if c["free"] else

@@ -79,7 +79,7 @@ Then `/mcp` to authenticate, and use the same two prompts.
 ### ChatGPT and Claude
 
 **ChatGPT:** install [JANCTION Render from the plugin directory](https://chatgpt.com/plugins/plugin_asdk_app_6abd560972048191aa42f2cbb1980bd9) (Plugins → search "JANCTION Render" → Install plugin; on Business workspaces an admin may need to allow it).
-**Claude.ai (nothing to install):** Plugins (older menu: Customize → Connectors) → Add custom connector → `https://render.janction.jp/mcp?src=github` → Connect (a free key
+**Claude.ai (nothing to install):** open [JANCTION Render in Claude's directory](https://claude.ai/directory/connectors/janction-render) (or Plugins → search "JANCTION Render") → Connect (a free key
 is created on the consent page). Then paste the same prompt. A file on your computer: drop it at https://render.janction.jp/upload
 to get a 12-hour link, then "Render this file: <link>".
 
@@ -347,8 +347,8 @@ in Claude Code: try_janction_render, render_my_scene, turntable_video, product_s
 
 | client | how |
 |---|---|
-| Claude.ai (web, desktop, mobile) | Plugins (older menu: Customize → Connectors) → Add custom connector → paste the URL → Connect |
-| Claude Team / Enterprise | An owner adds the URL under Organization settings → Connectors; members press Connect. If the org turns Skills off, Claude Desktop blocks plugins from November 30, so use the connector URL |
+| Claude.ai (web, desktop, mobile) | Plugins (older menu: Customize → Connectors) → search "JANCTION Render" → Connect ([directory page](https://claude.ai/directory/connectors/janction-render)) |
+| Claude Team / Enterprise | An owner adds JANCTION Render under Organization settings → Connectors; members press Connect. If the org turns Skills off, Claude Desktop blocks plugins from November 30, so use the connector URL |
 | ChatGPT | Plugins → search "JANCTION Render" → Install plugin ([plugin page](https://chatgpt.com/plugins/plugin_asdk_app_6abd560972048191aa42f2cbb1980bd9)) |
 | Claude Code | `claude mcp add --transport http janction-render https://render.janction.jp/mcp`, then `/mcp` to authenticate |
 | Codex | `codex mcp add janction-render --url https://render.janction.jp/mcp` |

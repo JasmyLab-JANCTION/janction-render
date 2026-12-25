@@ -449,7 +449,8 @@ def _train_args(s: argparse.ArgumentParser, final: bool) -> None:
     s.add_argument("--texts", type=_texts_json, default=None, metavar="JSON", help=TEXTS_HELP)
     s.add_argument("--team-preset", type=_team_preset_name, default=None, metavar="NAME", help=TEAM_PRESET_HELP)
     s.add_argument("--cameras-from", type=_job_id, default=None, metavar="JOB_ID",
-                   help="an earlier render with cameras: set each camera as recorded there before rendering")
+                   help="an earlier render with cameras: set each camera as recorded there before rendering (without --frames, the "
+                        "same frame)")
     s.add_argument("--blend-package", action="store_true",
                    help="also return the scene as it was rendered as scene_package.blend (opens in Blender, images packed in)")
     if not final:
@@ -706,6 +707,8 @@ def cmd_preview(c: Client, args: argparse.Namespace) -> int:
         if not args.frames and frames == [args.frame]:
             frames = None
         what = ", ".join(f"{k}={v}" for k, v in mp.items()) + (f", frames {frames}" if frames else "")
+    if getattr(args, "cameras_from", None) and not args.frames and args.frame == 1:
+        frames, what = None, f"the cameras of {args.cameras_from}"          # 12/24 コマを渡さなければ、前の仕事と同じコマ（受付が決める）
     if getattr(args, "changed_since", None):
         extra["changed_since"] = args.changed_since       # 11/17 受付の旗 JR_REGION_AUTO: 前の仕上げから変わった所の四角
     if getattr(args, "auto_fix", None):
@@ -937,7 +940,7 @@ def cmd_render(c: Client, args: argparse.Namespace) -> int:
     # 11/16 --preset は渡さなかった大きさ・サンプル数・fps をプリセットの既定に任せる（CLI の既定で上書きしない）
     d = _defaults(args, scene or bool(mp.get("preset")))
     w, h = d["size"] or (None, None)
-    if args.frames is None and not scene and not mp:
+    if args.frames is None and not scene and not mp and not getattr(args, "cameras_from", None):     # 12/24 cameras_from は前と同じコマ
         # --output blend は描かない（シーンを .blend で返すだけ）のでコマは要らない（10/15）
         # 11/16 カメラの動き・プリセットはコマを受付が決める（回るカメラのコマ数）なので、ここに来ない
         # 12/18 --output web_glb（GLB に光を焼き込んだ Web 用の GLB）もコマが要らない
@@ -982,7 +985,7 @@ def cmd_render(c: Client, args: argparse.Namespace) -> int:
     if scene and not test:
         # 12/23 --test の後の全体は、受付が試しで決めた値を 1 つずつ書いて送るので、同じ値なのに「依頼で上書きした」と出ていた
         _say_scene_settings(j)
-    if scene or mp:                          # 11/16 カメラの動き・プリセットはコマを受付が決める
+    if scene or mp or fs is None:            # 11/16 カメラの動き・プリセットはコマを受付が決める（12/24 cameras_from も）
         fs, fe = j.get("frame_start"), j.get("frame_end")
     n = (fe - fs + 1) if isinstance(fs, int) and isinstance(fe, int) else "?"
     print(f"job {j['job_id']} queued: {n} frames in {j['progress']['chunks_total']} chunks, "

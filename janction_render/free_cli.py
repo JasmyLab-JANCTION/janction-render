@@ -281,7 +281,10 @@ def _summary(acc: dict[str, Any]) -> str:
     line = f"{g['usable_now']} GPU seconds to use now (up to {g['per_render_max']} per render)"
     if g.get("next_free_in_s"):
         line += f"; {g['next_free_s']} more in {_when(g['next_free_in_s'])}"
-    return line
+    fhd = (acc.get("limits") or {}).get("full_hd")
+    if fhd:
+        line += f"\nFull HD (--size {fhd['size']}): {fhd['left_today']} of {fhd['per_day']} left today"
+    return line + (f"\n{acc['use_of_renders']}" if acc.get("use_of_renders") else "")
 
 
 def _scene_file(path: str, anyway: bool, max_mb: int) -> Path:
@@ -399,6 +402,8 @@ def render(args: argparse.Namespace) -> dict[str, Any]:
         raise ClientError(0, "bad_request", "give one .blend file, or --sample NAME")
     h = _signed_in()
     acc = account(h)
+    if acc.get("use_of_renders"):       # 画面の描くボタンの下に出る 1 行と同じ
+        _say(f"note: {acc['use_of_renders']}")
     if args.sample:
         stem, scene_id = args.sample, h.call("POST", "/pg/api/samples", json={"name": args.sample}).json()["scene_id"]
     else:
@@ -434,7 +439,7 @@ def _later(exc: ClientError, job_id: str) -> ClientError:
 
 def _fail(exc: ClientError, args: argparse.Namespace) -> int:
     """断りを 1 行と次の一手で。終わりの番号は有料の側と同じ（1 描けなかった・2 そのほか・4 無料の枠を使い切った）。"""
-    code = 1 if exc.status == 1 or exc.error == "still_waiting" else 4 if exc.error in ("need_seconds", "daily_limit") else 2
+    code = 1 if exc.status == 1 or exc.error == "still_waiting" else 4 if exc.error in ("need_seconds", "daily_limit", "fhd_limit") else 2
     out: dict[str, Any] = {"ok": False, "error": exc.error, "message": exc.detail}
     if isinstance(exc.extra.get("job_id"), str):
         out["job_id"] = exc.extra["job_id"]
@@ -449,7 +454,9 @@ def _fail(exc: ClientError, args: argparse.Namespace) -> int:
             out["next_free_in_s"] = g.get("next_free_in_s")
         except ClientError:
             pass
-    if code == 4:
+    if exc.error == "fhd_limit":
+        out["message"] = "today's free Full HD renders are used up. Render now with --size 720p, or in Full HD again tomorrow"
+    elif code == 4:
         more = f"; more come in {_when(out['next_free_in_s'])}" if out.get("next_free_in_s") else ""
         out["message"] = (f"your free GPU seconds are used up{more} ({server()}/app). To render now on JANCTION Render, a separate paid service with free time for a "
                           "new key: janction-render preview " + (f'"{args.scene}"' if getattr(args, "scene", None) else "scene.blend"))
@@ -518,9 +525,9 @@ def add_parser(sub: Any) -> None:
     s = cmd("render", "render one still image")
     s.add_argument("scene", nargs="?", help=".blend file with its textures packed")
     s.add_argument("--sample", choices=["bottle", "headphones", "room", "city"], help="a built-in scene instead of a file")
-    s.add_argument("--size", choices=["720p", "540p", "360p"], default="720p")
+    s.add_argument("--size", choices=["1080p", "720p", "540p", "360p"], default="720p", help="1080p only while Full HD is listed in: janction-render free status")
     s.add_argument("--shape", choices=["16:9", "1:1", "9:16", "4:3"], default="16:9")
-    s.add_argument("--samples", type=int, default=32, help="up to 64 (default 32)")
+    s.add_argument("--samples", type=int, default=32, help="default 32; the limit is in: janction-render free status --json")
     s.add_argument("--engine", choices=["cycles", "eevee"], default="cycles")
     s.add_argument("--anyway", action="store_true", help="render even if the .blend uses files that are not packed")
     saving(s)

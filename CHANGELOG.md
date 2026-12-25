@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.381 - 2026-12-25
+
+- Renders with several cameras (`cameras` in the MCP tools and the API) now come back with each camera's settings: position, focal length, field of view and focus. When a scene has a clear main object, the reply also says if that object is cut off at an edge, in which camera, and which focal length would fit it. When it is not clear what the main object is, it says nothing.
+- Render again from the same cameras: `--cameras-from JOB_ID` in the CLI and `cameras_from` in the MCP tools put the cameras back as they were in an earlier render, even if they moved in the scene since. Leave the frame out and you get the same frame as that render. With 0.4.380, a final without a frame started at frame 1 in the MCP server on your computer, and the CLI asked for `--frames`. The ChatGPT plugin does not have this option yet.
+- Fixed: when you previewed with `cameras`, the scene check looked at the scene's own camera instead of the one you asked for, and could say that nothing was in view when the picture was fine.
+- A final with an environment preset is no longer refused when the only missing image is the scene's own sky, which the preset replaces anyway. Other missing images still stop the final.
+- Fixed: using the same upload link twice could make the second render fail right after it started.
+- `--exchange` is now available. With `--output blend` it also returns your scene as USD, FBX, Alembic or GLB, for other 3D apps.
+- `janction-render free` takes `--size 1080p` when Full HD is offered; `janction-render free status` says whether it is and how many are left today.
+- The setup steps for Claude, in `janction-render connect` and in the message you get when claude.ai blocks the connection, now point to JANCTION Render in Claude's connector directory.
+
 ## 0.4.380 - 2026-12-24
 
 - Fixed: when the files of a project added up to 256 MB or more, the .blend export (`--output blend`) came back without the images you had sent. They are now packed inside the file, as they already were for smaller projects.
